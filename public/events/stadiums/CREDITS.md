@@ -1,0 +1,18 @@
+# Stadium photos (Wikimedia Commons)
+- stadium-01.jpg: Allianz Arena — CC BY 4.0 — Flocci Nivis — https://commons.wikimedia.org/wiki/File:20200228_Allianz_Arena_02.jpg
+- stadium-02.jpg: Camp Nou — CC BY-SA 4.0 — Berthold Werner — https://commons.wikimedia.org/wiki/File:Barcelona_BW_2019-10-07_10-48-36.jpg
+- stadium-03.jpg: Wembley Stadium — CC BY-SA 3.0 de — Arne Müseler — https://commons.wikimedia.org/wiki/File:London_Wembley.jpg
+- stadium-04.jpg: San Siro — CC BY-SA 4.0 — Prelvini — https://commons.wikimedia.org/wiki/File:Stadio_Giuseppe_Meazza_2021.jpg
+- stadium-05.jpg: Santiago Bernabéu Stadium — CC BY-SA 4.0 — Ank Kumar — https://commons.wikimedia.org/wiki/File:Real_Madrid%27s_Santiago_Bernab%C3%A9u_Stadium,_Madrid,_Spain_(Ank_Kumar)_02.jpg
+- stadium-06.jpg: Maracanã Stadium — CC0 — ianjvoos — https://commons.wikimedia.org/wiki/File:Maracan%C3%A3_Stadium_Panorama.jpg
+- stadium-07.jpg: Signal Iduna Park — CC BY-SA 3.0 de — Arne Müseler / www.arne-mueseler.com — https://commons.wikimedia.org/wiki/File:Signal_iduna_park_stadium_dortmund_1.jpg
+- stadium-08.jpg: Johan Cruyff Arena — CC0 — Alf van Beem — https://commons.wikimedia.org/wiki/File:Arena,_Ajax_stadion,_Amsterdam.JPG
+- stadium-09.jpg: Anfield — CC BY-SA 4.0 — Rodhullandemu — https://commons.wikimedia.org/wiki/File:Paisley_Gateway,_Anfield.jpg
+- stadium-10.jpg: Floodlight match at Sincil Bank Stadium, home of Lincol — CC BY-SA 2.0 — <a rel="nofollow" class="external text" href="https://www.geograph.org.uk/profil — https://commons.wikimedia.org/wiki/File:Floodlight_match_at_Sincil_Bank_Stadium,_home_of_Lincoln_City_-_geograph.org.uk_-_6358501.jpg
+- stadium-11.jpg: Kadriorg Stadium floodlights and Maakri high-rises.jpg — CC BY 4.0 — <a href="//commons.wikimedia.org/wiki/User:Sancos" title="User:Sancos">Sancos</a — https://commons.wikimedia.org/wiki/File:Kadriorg_Stadium_floodlights_and_Maakri_high-rises.jpg
+- stadium-12.jpg: NCFC Norwich & Peterborough Stand Apr07.JPG — Public domain — <a href="https://en.wikipedia.org/wiki/User:Mls11" class="extiw" title="wikipedi — https://commons.wikimedia.org/wiki/File:NCFC_Norwich_%26_Peterborough_Stand_Apr07.JPG
+- stadium-13.jpg: Newport Stadium friendly.jpg — CC BY-SA 4.0 — <a href="//commons.wikimedia.org/wiki/User:Llemiles" title="User:Llemiles">Llemi — https://commons.wikimedia.org/wiki/File:Newport_Stadium_friendly.jpg
+- stadium-14.jpg: Tarnow stadion Unii 1.jpg — CC BY-SA 4.0 — <a href="//commons.wikimedia.org/wiki/User:Andrzej_O" title="User:Andrzej O">And — https://commons.wikimedia.org/wiki/File:Tarnow_stadion_Unii_1.jpg
+- stadium-15.jpg: Tarnow stadion Unii 2.jpg — CC BY-SA 4.0 — <a href="//commons.wikimedia.org/wiki/User:Andrzej_O" title="User:Andrzej O">And — https://commons.wikimedia.org/wiki/File:Tarnow_stadion_Unii_2.jpg
+- stadium-16.jpg: Mecz piłkarski Wisła Kraków - Zagłębie Sosnwoiec, 28 pa — CC BY 4.0 — <a href="//commons.wikimedia.org/wiki/User:KrzysztofPoplawski" title="User:Krzys — https://commons.wikimedia.org/wiki/File:Mecz_pi%C5%82karski_Wis%C5%82a_Krak%C3%B3w_-_Zag%C5%82%C4%99bie_Sosnwoiec,_28_pa%C5%BAdziernika_2022,_Po%C5%BCegnanie_Stadionu_Ludowego,_KP.jpg
+- stadium-17.jpg: SFEC UK StJames Newcastle 01.JPG — CC BY-SA 3.0 — Steve F-E-Cameron (<a href="//commons.wikimedia.org/wiki/User:Merlin-UK" title=" — https://commons.wikimedia.org/wiki/File:SFEC_UK_StJames_Newcastle_01.JPG

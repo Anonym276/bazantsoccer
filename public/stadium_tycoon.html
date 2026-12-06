@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<base href="/">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Stadion Tycoon</title>
+<style>
+  :root{
+    --accent:#39ff8c;
+    --accent-dim: rgba(57,255,140,0.35);
+    --gold:#ffd35a;
+    --amber:#f5a623;
+    --bg:#0a0a0c;
+    --panel:#14141c;
+    --panel2:#1b1b26;
+    --border: rgba(255,255,255,0.08);
+    --text:#f2f4f8;
+    --text-dim:#8aa0bd;
+    --danger:#ff5a5a;
+    --blue:#37b6ff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:var(--bg); color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select:none; -webkit-user-select:none;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  #app{ position:fixed; inset:0; overflow:hidden; }
+  #stage{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  /* ===================== LANDSCAPE LOCK ===================== */
+  #rotateOverlay{
+    position:fixed; inset:0; z-index:500; background:var(--bg);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    text-align:center; padding:30px;
+  }
+  @media (orientation: portrait){
+    #rotateOverlay.enabled{ display:flex; }
+  }
+  #rotateOverlay .ic{ font-size:52px; animation: rotDevice 1.8s ease-in-out infinite; }
+  @keyframes rotDevice{ 0%,100%{ transform:rotate(0deg);} 50%{ transform:rotate(-90deg);} }
+  #rotateOverlay h2{ margin:0; font-size:18px; }
+  #rotateOverlay p{ margin:0; color:var(--text-dim); font-size:13px; max-width:260px; }
+
+  /* ===================== HUD TOP ===================== */
+  #hudTop{
+    position:absolute; top:0; left:0; right:0;
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 12px) 8px calc(var(--safe-left) + 12px);
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    pointer-events:none;
+    background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.0) 100%);
+    z-index: 40;
+  }
+  .hudLeft, .hudRight{ display:flex; align-items:center; gap:6px; pointer-events:auto; flex-wrap:wrap; }
+  .pill{
+    display:flex; align-items:center; gap:5px;
+    background: rgba(20,20,28,0.85);
+    border:1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 10px 5px 7px;
+    font-weight:800; font-size:12px;
+    backdrop-filter: blur(6px);
+    white-space:nowrap;
+  }
+  .pill .ic{ font-size:13px; display:flex; }
+  .ic-svg{ display:block; flex-shrink:0; }
+  .pill.money{ color: var(--gold); border-color: rgba(255,211,90,0.3); cursor:pointer; }
+  .pill.money.negative{ color: var(--danger); border-color: rgba(255,90,90,0.4); }
+  .pill.income{ color: var(--accent); border-color: var(--accent-dim); font-size:10.5px; }
+  .pill.capacity{ color: var(--blue); border-color: rgba(55,182,255,0.3); font-size:10.5px; }
+  .pill.security{ color: #b48cff; border-color: rgba(180,140,255,0.3); font-size:10.5px; }
+  .pill.satisfaction{ color: #ffb3d1; border-color: rgba(255,179,209,0.3); font-size:10.5px; }
+  #pauseBtn, #autoBuildBtn, #moveToolBtn, #pathToolBtn, #eraseToolBtn, #staffMgmtBtn, #camRotateLeftBtn, #camRotateRightBtn, #muteBtn{
+    width:36px; height:36px; border-radius:50%;
+    background: rgba(20,20,28,0.85); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); font-size:16px; cursor:pointer;
+    pointer-events:auto; flex-shrink:0;
+  }
+  #autoBuildBtn.active, #moveToolBtn.active, #pathToolBtn.active{ background: linear-gradient(135deg, var(--accent), #17c96b); color:#032313; border-color:transparent; box-shadow:0 0 14px rgba(57,255,140,0.4); }
+  #eraseToolBtn.active{ background: linear-gradient(135deg, #ff5a5a, #c93a3a); color:#2a0505; border-color:transparent; box-shadow:0 0 14px rgba(255,90,90,0.45); }
+  #pauseBtn:active, #autoBuildBtn:active, #moveToolBtn:active, #pathToolBtn:active, #eraseToolBtn:active, #staffMgmtBtn:active, #camRotateLeftBtn:active, #camRotateRightBtn:active, #muteBtn:active{ transform:scale(0.92); }
+  /* v21 (bod 4 zadání) — otočení kamery: pravé tlačítko je zrcadlené
+     (stejná ikona, jiný směr), ať jde vizuálně rozeznat levá/pravá otočka. */
+  #camRotateRightBtn svg{ transform:scaleX(-1); }
+  .hidden{ display:none !important; }
+  #muteBtn.muted{ color:#ff8a8a; border-color:rgba(255,90,90,0.35); }
+  /* v23 (body 2+4 zadani) - plynule otevreni/zavreni modalnich panelu
+     (drive jen skokove .hidden toggle bez prechodu). */
+  .overlay:not(.hidden){ animation: stOverlayIn .22s ease both; }
+  .overlay:not(.hidden) .card{ animation: stCardPop .32s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes stOverlayIn{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes stCardPop{ 0%{ transform:scale(0.92) translateY(8px); opacity:0; } 100%{ transform:scale(1) translateY(0); opacity:1; } }
+  /* v12 (bod 1+4 zadani) — rucni kresleni/mazani cest jiz neni potreba:
+     volny pohyb bez cest funguje od v11 uvnitr uzavreneho komplexu, takze
+     tlacitka se skryvaji z UI (prvky i JS handlery zustavaji funkcni v
+     pozadi, jen nejsou dostupne hraci — bezpecnejsi nez je mazat). */
+  #pathToolBtn, #eraseToolBtn{ display:none !important; }
+
+  #levelBar{
+    position:absolute; top: calc(var(--safe-top) + 48px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px);
+    pointer-events:none; z-index:39;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  #levelBarInner{
+    display:flex; align-items:center; gap:8px;
+    background: rgba(20,20,28,0.7); border:1px solid var(--border);
+    border-radius:999px; padding:4px 10px 4px 4px; backdrop-filter: blur(6px);
+    max-width: 240px; pointer-events:auto;
+  }
+  #levelBadge{
+    width:24px;height:24px;border-radius:50%; background: linear-gradient(145deg, var(--gold), var(--amber));
+    color:#241a00; font-weight:900; font-size:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  #xpTrack{ flex:1; height:6px; border-radius:4px; background: rgba(255,255,255,0.08); overflow:hidden; min-width:60px; }
+  #xpFill{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent), #17c96b); transition: width .35s ease; }
+  #levelName{ font-size:9.5px; color:var(--text-dim); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:90px; }
+  #levelBarInner{ cursor:pointer; }
+  #levelBarInner:active{ transform:scale(0.97); }
+
+  /* ===================== FLOOR SWITCHER ===================== */
+  #floorSwitcher{
+    position:absolute; top: calc(var(--safe-top) + 48px); right: calc(var(--safe-right) + 12px);
+    z-index:39; display:flex; flex-direction:column; gap:5px; align-items:flex-end;
+    pointer-events:auto;
+  }
+  .floorBtn{
+    display:flex; align-items:center; gap:6px;
+    background: rgba(20,20,28,0.82); border:1px solid var(--border);
+    border-radius:999px; padding:5px 10px 5px 5px; font-size:10.5px; font-weight:800; color:var(--text-dim);
+    cursor:pointer; white-space:nowrap; backdrop-filter: blur(6px);
+  }
+  .floorBtn .fic{
+    width:20px;height:20px;border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background: rgba(255,255,255,0.08); flex-shrink:0;
+  }
+  .floorBtn.active{ color:var(--accent); border-color:var(--accent-dim); background: rgba(57,255,140,0.1); }
+  .floorBtn:active{ transform:scale(0.95); }
+  /* Exteriér funguje jako přepínač pohledu (bod 3 zadání) — odlišený zlatě. */
+  .floorBtn.exteriorBtn{ border-color: rgba(255,211,90,0.45); color: var(--gold); }
+  .floorBtn.exteriorBtn.active{ color:#241a00; background: linear-gradient(135deg, var(--gold), var(--amber)); border-color:transparent; }
+
+  /* ===================== DEBT BANNER (časově omezená nabídka) ===================== */
+  #debtBanner{
+    position:absolute; top: calc(var(--safe-top) + 88px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px);
+    z-index:38; display:none; pointer-events:auto; max-width:340px;
+  }
+  #debtBanner.show{ display:block; animation: debtPop .25s cubic-bezier(.2,.9,.25,1); }
+  @keyframes debtPop{ from{ transform:scale(0.9); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .debtCard{
+    background: linear-gradient(135deg, rgba(120,10,10,0.92), rgba(60,5,5,0.92));
+    border:1px solid rgba(255,90,90,0.5); border-radius:14px; padding:10px 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .debtTitle{ font-weight:900; font-size:12px; color:#ffb3b3; display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .debtChallengeRow{
+    display:flex; align-items:center; gap:8px;
+    background: rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18);
+    color:#fff; border-radius:11px; padding:9px 10px; cursor:pointer; line-height:1.3;
+  }
+  .debtChallengeRow:active{ transform:scale(0.97); }
+  .debtChallengeRow .ic{ display:flex; flex-shrink:0; }
+  .debtChallengeText{ flex:1; font-size:12px; font-weight:800; }
+  .debtChallengeAmt{ flex-shrink:0; color: var(--gold); font-size:12.5px; font-weight:900; }
+  .debtTimerTrack{ height:5px; border-radius:4px; background: rgba(255,255,255,0.12); overflow:hidden; margin-top:7px; }
+  .debtTimerFill{ height:100%; width:100%; background: linear-gradient(90deg, #ffd35a, #ff5a5a); }
+
+  /* ===================== PLACEMENT BANNER ===================== */
+  #placeBanner{
+    position:absolute; left:50%; top: calc(var(--safe-top) + 8px); transform:translateX(-50%) translateY(-140%);
+    z-index:120; display:flex; align-items:center; gap:10px;
+    background: linear-gradient(135deg, rgba(20,20,28,0.96), rgba(27,27,38,0.96));
+    border:1px solid var(--accent-dim); border-radius:16px; padding:9px 10px 9px 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: transform .25s cubic-bezier(.2,.9,.25,1);
+    max-width: calc(100% - 24px);
+  }
+  #placeBanner.show{ transform:translateX(-50%) translateY(0); }
+  #placeBanner .pIcon{ font-size:20px; }
+  #placeRotate{
+    width:34px; height:34px; border-radius:50%; background: rgba(255,255,255,0.08);
+    border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
+    color:var(--text); cursor:pointer; flex-shrink:0; margin-left:4px;
+  }
+  #placeRotate:active{ transform:scale(0.9); }
+  #signTextInput{
+    width:100%; background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    color:var(--text); font-size:16px; font-weight:700; padding:13px 14px; margin-bottom:14px; outline:none;
+  }
+  #signTextInput:focus{ border-color: var(--accent-dim); }
+  #facadeColorInput{
+    width:100%; height:46px; background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    padding:4px; margin-bottom:14px; cursor:pointer;
+  }
+  #facadeTextInput{
+    width:100%; background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    color:var(--text); font-size:16px; font-weight:700; padding:13px 14px; margin-bottom:14px; outline:none;
+  }
+  #facadeTextInput:focus{ border-color: var(--accent-dim); }
+  .facadePhotoRow{ display:flex; align-items:center; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .facadePhotoPickBtn{ margin:0; padding:10px 14px; font-size:12px; cursor:pointer; }
+  #facadePhotoPreview{ width:44px; height:44px; border-radius:8px; object-fit:cover; border:1px solid var(--border); }
+  #placeBanner .pText{ font-size:12px; font-weight:800; line-height:1.3; }
+  #placeBanner .pText small{ display:block; font-weight:700; color:var(--text-dim); font-size:10px; margin-top:1px; }
+  #placeCancel{
+    flex-shrink:0; background: rgba(255,90,90,0.15); color:#ff8a8a; border:1px solid rgba(255,90,90,0.35);
+    border-radius:10px; padding:8px 12px; font-weight:800; font-size:11px; cursor:pointer;
+  }
+  #placeCancel:active{ transform:scale(0.95); }
+
+  /* ===================== BOTTOM TABS ===================== */
+  #hudBottom{
+    position:absolute; bottom:0; left:0; right:0;
+    padding: 8px calc(var(--safe-right) + 10px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 10px);
+    display:flex; gap:8px; z-index:70;
+    background: linear-gradient(0deg, rgba(10,10,12,0.92) 0%, rgba(10,10,12,0.92) 70%, rgba(10,10,12,0) 100%);
+  }
+  .tabBtn{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    background: rgba(20,20,28,0.85); border:1px solid var(--border);
+    border-radius:14px; padding:7px 4px; color:var(--text-dim); font-size:9.5px; font-weight:800;
+    text-transform:uppercase; letter-spacing:0.04em; cursor:pointer;
+  }
+  .tabBtn .ic{ display:flex; }
+  .tabBtn.active{ color: var(--accent); border-color: var(--accent-dim); box-shadow: 0 0 14px rgba(57,255,140,0.15) inset; }
+  .tabBtn:active{ transform:scale(0.95); }
+
+  /* ===================== KOMPAKTNI LANDSCAPE (male telefony, napr.
+     iPhone SE 2020 na sirku = 667x375) — v38, na vyslovnou zadost aby se
+     hra "lip ovladala na mobilu". Hra je landscape-locked (#rotateOverlay
+     vys), takze tohle je layout, ktery na malem telefonu skutecne bezi.
+     Zmensuje jen odstupy/fonty HUD prvku a posouva panely o kousek vys,
+     aby se nic nepřekrývalo a vešlo se to na malou vysku obrazovky —
+     zadna herni logika, jen CSS. ===================== */
+  @media (max-height:480px) and (orientation:landscape){
+    #hudTop{ padding-top: calc(var(--safe-top) + 4px); padding-bottom:4px; gap:4px; }
+    .pill{ padding:3px 8px 3px 6px; font-size:10.5px; }
+    .pill .ic{ font-size:11px; }
+    .pill.income, .pill.capacity, .pill.security, .pill.satisfaction{ font-size:9px; }
+    #pauseBtn, #autoBuildBtn, #moveToolBtn, #pathToolBtn, #eraseToolBtn, #staffMgmtBtn, #camRotateLeftBtn, #camRotateRightBtn, #muteBtn{
+      width:30px; height:30px; font-size:13px;
+    }
+    #levelBar{ top: calc(var(--safe-top) + 34px); }
+    #levelBarInner{ padding:2px 8px 2px 2px; max-width:190px; }
+    #levelBadge{ width:19px; height:19px; }
+    #shopPanel, #statsPanel, #floorPanel, #passPanel, #staffPanel, #slotMenuPanel{ top:10%; }
+    .panelHead{ padding: 8px 12px 6px; }
+    .panelHead h3{ font-size:13px; }
+    #hudBottom{ padding-top:4px; padding-bottom: calc(var(--safe-bottom) + 4px); gap:5px; }
+    .tabBtn{ padding:4px 2px; font-size:8px; }
+    .card{ max-height: 92vh; }
+  }
+
+  /* ===================== OVERLAYS / MODALS ===================== */
+  .overlay{
+    position:absolute; inset:0; z-index:100;
+    background: rgba(4,4,6,0.72); backdrop-filter: blur(4px);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .overlay.hidden{ display:none; }
+  .card{
+    width:100%; max-width:400px; max-height: 86vh; overflow-y:auto;
+    background: var(--panel); border:1px solid var(--border); border-radius:20px;
+    padding:22px 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .card h2{ margin:0 0 4px; font-size:19px; font-weight:900; }
+  .card .sub{ margin:0 0 16px; color:var(--text-dim); font-size:12.5px; line-height:1.5; }
+  .fieldLabel{ font-size:11px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; }
+  #nameInput{
+    width:100%; background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    color:var(--text); font-size:16px; font-weight:700; padding:13px 14px; margin-bottom:14px; outline:none;
+  }
+  #nameInput:focus{ border-color: var(--accent-dim); }
+  .btnPrimary{
+    width:100%; background: linear-gradient(135deg, var(--accent), #17c96b); color:#032313;
+    border:none; border-radius:12px; padding:14px; font-weight:900; font-size:14px; cursor:pointer;
+    text-transform:uppercase; letter-spacing:0.04em;
+  }
+  .btnPrimary:active{ transform:scale(0.98); }
+  .btnPrimary.disabled{ opacity:0.4; pointer-events:none; }
+  .btnGhost{
+    width:100%; background: transparent; color:var(--text-dim);
+    border:1px solid var(--border); border-radius:12px; padding:13px; font-weight:800; font-size:13px; cursor:pointer; margin-top:8px;
+  }
+  .btnDanger{
+    width:100%; background: rgba(255,90,90,0.12); color:#ff8a8a; border:1px solid rgba(255,90,90,0.35);
+    border-radius:12px; padding:13px; font-weight:800; font-size:13px; cursor:pointer; margin-top:8px;
+  }
+  .suggestRow{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .suggestChip{
+    background: var(--panel2); border:1px solid var(--border); color:var(--text-dim);
+    font-size:11px; font-weight:700; padding:6px 10px; border-radius:999px; cursor:pointer;
+  }
+  .suggestChip:active{ background: var(--accent-dim); color:var(--accent); }
+
+  .cardIcon{ display:flex; justify-content:center; color:var(--accent); margin-bottom:10px; }
+  .exchangeBalances{ background: var(--panel2); border:1px solid var(--border); border-radius:12px; padding:4px 14px; margin-bottom:16px; }
+  .exBalRow{ display:flex; align-items:center; justify-content:space-between; padding:10px 0; font-size:12.5px; font-weight:700; color:var(--text-dim); }
+  .exBalRow:not(:last-child){ border-bottom:1px solid var(--border); }
+  .exBalRow b{ color:var(--text); font-size:14px; font-weight:900; }
+  #exchangeInput{
+    width:100%; background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    color:var(--text); font-size:18px; font-weight:800; padding:13px 14px; margin-bottom:10px; outline:none;
+    text-align:center;
+  }
+  #exchangeInput:focus{ border-color: var(--accent-dim); }
+  .exchangeRateNote{ text-align:center; font-size:10.5px; color:var(--text-dim); margin:-4px 0 14px; }
+
+  .welcomeIcon{ font-size:44px; text-align:center; margin-bottom:6px; }
+  .earnedBig{ text-align:center; font-size:30px; font-weight:900; color: var(--gold); margin: 6px 0 2px; }
+  .earnedSub{ text-align:center; color:var(--text-dim); font-size:12px; margin-bottom:18px; }
+
+  .toast{
+    position:absolute; top: 24%; left:50%; transform:translate(-50%,-50%) scale(0.9);
+    background: linear-gradient(135deg, rgba(255,211,90,0.98), rgba(245,166,35,0.98));
+    color:#241a00; padding:16px 26px; border-radius:18px; font-weight:900; text-align:center;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.5); z-index:150; opacity:0; pointer-events:none;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .toast .tTitle{ font-size:11px; text-transform:uppercase; letter-spacing:0.08em; opacity:0.75; }
+  .toast .tBig{ font-size:22px; margin-top:2px; }
+  .toast .tSub{ font-size:11px; margin-top:4px; font-weight:800; opacity:0.85; }
+
+  /* ===================== SHOP PANEL ===================== */
+  #shopPanel, #statsPanel, #floorPanel, #passPanel, #staffPanel, #slotMenuPanel{
+    position:absolute; left:0; right:0; bottom:0;
+    top: 18%;
+    background: var(--panel);
+    border-top-left-radius:24px; border-top-right-radius:24px;
+    border:1px solid var(--border); border-bottom:none;
+    box-shadow: 0 -14px 40px rgba(0,0,0,0.45);
+    z-index:60; display:flex; flex-direction:column;
+    transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.9,.25,1);
+  }
+  #shopPanel.open, #statsPanel.open, #floorPanel.open, #passPanel.open, #staffPanel.open, #slotMenuPanel.open{ transform: translateY(0); }
+  /* v14 (bod 1 zadání) — pop-up výběr stavby pro klepnutý prázdný slot,
+     stejný vizuální jazyk jako obchod (viz #shopPanel výš), jen nižší
+     (nepotřebuje vyhledávání) a startuje blíž ke spodku obrazovky. */
+  #slotMenuPanel{ top:auto; height:62%; }
+  #slotMenuList{ flex:1; overflow-y:auto; padding: 4px 14px calc(var(--safe-bottom) + 20px); -webkit-overflow-scrolling: touch; }
+  .panelHead{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 16px 10px; border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .panelHead h3{ margin:0; font-size:16px; font-weight:900; }
+  .panelHeadRight{ display:flex; align-items:center; gap:8px; }
+  .panelClose{
+    width:32px;height:32px;border-radius:50%; background: rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); font-size:15px;
+  }
+  .catTabs{ display:flex; gap:6px; padding: 10px 14px; overflow-x:auto; flex-shrink:0; }
+  .catTab{
+    flex-shrink:0; display:flex; align-items:center; gap:6px;
+    padding:7px 13px; border-radius:999px; font-size:11.5px; font-weight:800;
+    background: var(--panel2); border:1px solid var(--border); color:var(--text-dim); cursor:pointer; white-space:nowrap;
+  }
+  .catTab.active{ background: var(--accent-dim); color:var(--accent); border-color:var(--accent-dim); }
+
+  /* Vyhledávání v obchodě (bod 5 zadání) */
+  #shopSearchRow{
+    display:flex; align-items:center; gap:8px; margin:0 14px 8px;
+    background: var(--panel2); border:1px solid var(--border); border-radius:12px; padding:8px 12px; flex-shrink:0;
+  }
+  #shopSearchRow .ic{ color:var(--text-dim); display:flex; flex-shrink:0; }
+  #shopSearchInput{
+    flex:1; background:transparent; border:none; outline:none; color:var(--text);
+    font-size:12.5px; font-weight:700; min-width:0;
+  }
+  #shopSearchInput::placeholder{ color:var(--text-dim); }
+  #shopSearchClear{
+    display:flex; color:var(--text-dim); cursor:pointer; flex-shrink:0; width:20px; height:20px;
+    align-items:center; justify-content:center; border-radius:50%; background: rgba(255,255,255,0.06);
+  }
+  .shopCatTag{
+    display:inline-block; margin-top:4px; font-size:9px; font-weight:800; text-transform:uppercase;
+    letter-spacing:0.04em; color:var(--accent); background: rgba(57,255,140,0.1);
+    border-radius:6px; padding:2px 6px;
+  }
+  .shopEmpty{
+    display:flex; flex-direction:column; align-items:center; gap:10px; color:var(--text-dim);
+    text-align:center; padding:40px 20px; font-size:12.5px; font-weight:700;
+  }
+
+  /* Autobuild switch inside shop head */
+  .switchWrap{ display:flex; align-items:center; gap:6px; font-size:10px; font-weight:800; color:var(--text-dim); }
+  .switch{ width:36px; height:20px; border-radius:999px; background:rgba(255,255,255,0.1); position:relative; cursor:pointer; border:1px solid var(--border); flex-shrink:0; }
+  .switch .knob{ position:absolute; top:1px; left:1px; width:16px; height:16px; border-radius:50%; background:#fff; transition: left .18s ease, background .18s ease; }
+  .switch.on{ background: linear-gradient(135deg, var(--accent), #17c96b); border-color:transparent; }
+  .switch.on .knob{ left:17px; }
+
+  #shopList, #statsList, #floorList, #passList{
+    flex:1; overflow-y:auto; padding: 4px 14px calc(var(--safe-bottom) + 96px);
+    -webkit-overflow-scrolling: touch;
+  }
+  .shopItem{
+    display:flex; align-items:center; gap:12px;
+    background: var(--panel2); border:1px solid var(--border); border-radius:14px;
+    padding:11px 12px; margin-bottom:9px;
+  }
+  .shopItem.locked{ opacity:0.45; }
+  .shopIcon{
+    width:42px; height:42px; border-radius:12px; background: rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:center; color:var(--accent); flex-shrink:0;
+  }
+  .shopInfo{ flex:1; min-width:0; }
+  .shopName{ font-weight:800; font-size:13px; }
+  .shopDesc{ font-size:10.5px; color:var(--text-dim); margin-top:1px; line-height:1.35; }
+  .shopEffects{ font-size:9.5px; color: var(--accent); margin-top:3px; font-weight:700; }
+  .shopCount{ font-size:9.5px; color:var(--text-dim); margin-top:2px; }
+  .shopBuy{
+    flex-shrink:0; min-width:76px; text-align:center; border:none; border-radius:11px;
+    padding:9px 8px; font-weight:900; font-size:11.5px; cursor:pointer; color:#032313;
+    background: linear-gradient(135deg, var(--accent), #17c96b);
+  }
+  .shopBuy.credit{ background: linear-gradient(135deg, #ff8a5a, #d9433a); color:#2b0000; }
+  .shopBuy.disabled{ background: rgba(255,255,255,0.08); color: var(--text-dim); pointer-events:none; }
+  .shopBuy .req{ display:block; font-size:8.5px; font-weight:700; opacity:0.85; }
+
+  .statRow{
+    display:flex; align-items:center; justify-content:space-between;
+    background: var(--panel2); border:1px solid var(--border); border-radius:14px;
+    padding:13px 14px; margin-bottom:9px;
+  }
+  .statLabel{ display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:700; color:var(--text-dim); }
+  .statLabel .ic{ display:flex; color:var(--accent); }
+  .statVal{ font-size:15px; font-weight:900; color:var(--text); }
+  .statVal.gold{ color:var(--gold); }
+  .statVal.accent{ color:var(--accent); }
+  .statVal.danger{ color:var(--danger); }
+
+  .floorCard{
+    background: var(--panel2); border:1px solid var(--border); border-radius:16px;
+    padding:14px; margin-bottom:10px;
+  }
+  .floorCard .fName{ font-weight:900; font-size:14px; display:flex; align-items:center; gap:8px; color:var(--accent); }
+  .floorCard .fName span{ color:var(--text); }
+  .fBtn span{ vertical-align:middle; margin-left:4px; }
+  .floorCard .fDesc{ font-size:11px; color:var(--text-dim); margin:4px 0 10px; line-height:1.4; }
+  .floorCard .fBtn{
+    width:100%; border:none; border-radius:11px; padding:11px; font-weight:900; font-size:12.5px; cursor:pointer;
+    background: linear-gradient(135deg, var(--accent), #17c96b); color:#032313;
+  }
+  .floorCard .fBtn.disabled{ background: rgba(255,255,255,0.08); color:var(--text-dim); pointer-events:none; }
+  .floorCard .fBtn.active{ background: rgba(57,255,140,0.12); color:var(--accent); border:1px solid var(--accent-dim); }
+
+  /* ===================== STADIUM PASS — časová osa (bod 3 zadání) ===================== */
+  .passRow{ display:flex; gap:12px; padding-bottom:18px; position:relative; }
+  .passRow:not(:last-child)::before{
+    content:''; position:absolute; left:15px; top:32px; bottom:-4px; width:2px;
+    background: rgba(255,255,255,0.1);
+  }
+  .passRow.reached:not(:last-child)::before{ background: var(--accent-dim); }
+  .passDot{
+    flex-shrink:0; width:32px; height:32px; border-radius:50%;
+    background: var(--panel2); border:2px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:11.5px; font-weight:900; color:var(--text-dim); z-index:1;
+  }
+  .passRow.reached .passDot{ background: linear-gradient(135deg, var(--accent), #17c96b); color:#032313; border-color:transparent; }
+  .passRow.current .passDot{ box-shadow: 0 0 0 3px rgba(255,211,90,0.35); border-color: var(--gold); color:var(--gold); }
+  .passBody{
+    flex:1; min-width:0; background: var(--panel2); border:1px solid var(--border);
+    border-radius:14px; padding:10px 12px;
+  }
+  .passRow.current .passBody{ border-color: rgba(255,211,90,0.5); }
+  .passHead{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .passLvl{ font-weight:900; font-size:13px; color:var(--text); }
+  .passTitle{ font-size:10.5px; color:var(--text-dim); font-weight:700; }
+  .passReward{
+    display:flex; align-items:center; gap:5px; margin-top:5px;
+    color:var(--gold); font-weight:900; font-size:13px;
+  }
+  .passReward .ic-svg{ flex-shrink:0; }
+  .passUnlocks{ font-size:10.5px; color:var(--accent); font-weight:700; margin-top:4px; line-height:1.4; }
+  .passStatus{ font-size:9.5px; color:var(--text-dim); font-weight:800; text-transform:uppercase; letter-spacing:0.04em; margin-top:6px; }
+  .passRow.reached .passStatus{ color:var(--accent); }
+
+  /* ===================== SPRAVA PERSONALU (bod 3 zadani) ===================== */
+  .staffRow{
+    background: var(--panel2); border:1px solid var(--border); border-radius:14px;
+    padding:12px 14px; margin-bottom:9px;
+  }
+  .staffRow.staffRowEmpty{ opacity:0.62; }
+  .staffRowTop{ display:flex; align-items:center; gap:10px; }
+  .staffRowTop .ic{ display:flex; color:var(--accent); flex-shrink:0; }
+  .staffRowInfo{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+  .staffRowInfo b{ font-size:13px; font-weight:900; }
+  .staffRowInfo span{ font-size:10.5px; color:var(--text-dim); font-weight:700; }
+  .staffRowBadge{
+    flex-shrink:0; font-size:10px; font-weight:900; color:#032313;
+    background: linear-gradient(135deg, var(--accent), #17c96b);
+    border-radius:999px; padding:4px 9px;
+  }
+  .staffWageRow{ display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .staffWageBtn{
+    width:30px; height:30px; border-radius:50%; flex-shrink:0;
+    background: rgba(255,255,255,0.08); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; font-weight:900; cursor:pointer; color:var(--text);
+  }
+  .staffWageBtn:active{ transform:scale(0.9); }
+  .staffWageBtn.disabled{ opacity:0.35; pointer-events:none; }
+  .staffWageVal{
+    flex:1; text-align:center; font-size:14px; font-weight:900; color:var(--gold);
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  .staffWageVal small{ font-size:9.5px; color:var(--text-dim); font-weight:700; }
+  .staffManagerRow .staffRowInfo span{ line-height:1.4; }
+  .staffEmptyHint{ font-size:11.5px; color:var(--text-dim); font-weight:700; text-align:center; padding:24px 10px; line-height:1.5; }
+  /* v8 (bod 5 zadání) — jmenovitý seznam najatých kusů dané role, s
+     tlačítky Lokalizovat/Propustit pro každého jednotlivě. */
+  .staffEmpList{ display:flex; flex-direction:column; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
+  .staffEmpRow{ display:flex; align-items:center; gap:6px; }
+  .staffEmpLabel{ flex:1; font-size:11px; font-weight:800; color:var(--text-dim); min-width:0; }
+  .staffEmpBtn{
+    display:flex; align-items:center; gap:4px; flex-shrink:0;
+    background: rgba(255,255,255,0.07); border:1px solid var(--border); border-radius:999px;
+    padding:5px 10px; font-size:10px; font-weight:800; cursor:pointer; color:var(--text);
+  }
+  .staffEmpBtn:active{ transform:scale(0.94); }
+  .staffEmpBtnLocate{ color:var(--accent); border-color:rgba(57,255,140,0.35); }
+  .staffEmpBtnUnhire{ color:#ff8a8a; border-color:rgba(255,90,90,0.35); }
+
+  /* ===================== OBJECT DETAIL PANEL (bod 2 zadání) ===================== */
+  #objectPanel{
+    position:absolute; top:0; bottom:0; right:0; left:auto;
+    width:min(340px, 86vw);
+    background: var(--panel); border-left:1px solid var(--border);
+    box-shadow: -14px 0 40px rgba(0,0,0,0.45);
+    z-index:90; display:flex; flex-direction:column;
+    transform: translateX(105%); transition: transform .28s cubic-bezier(.2,.9,.25,1);
+    padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+  }
+  #objectPanel.open{ transform: translateX(0); }
+  #objPreviewWrap{
+    height: 34%; min-height:150px; flex-shrink:0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(57,255,140,0.08), transparent 70%), var(--panel2);
+    border-bottom:1px solid var(--border);
+  }
+  #objPreviewCanvas{ width:100%; height:100%; display:block; }
+  .objBody{ flex:1; overflow-y:auto; padding: 14px 16px calc(var(--safe-bottom) + 16px); -webkit-overflow-scrolling: touch; }
+  .objConditionRow{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .objConditionLabel{ font-size:12.5px; font-weight:800; color:var(--text-dim); }
+  .objConditionPct{ font-size:15px; font-weight:900; }
+  .objConditionPct.accent{ color:var(--accent); }
+  .objConditionPct.gold{ color:var(--gold); }
+  .objConditionPct.danger{ color:var(--danger); }
+  .objQualityTrack{ height:8px; border-radius:5px; background: rgba(255,255,255,0.08); overflow:hidden; margin-bottom:16px; }
+  .objQualityFill{ height:100%; border-radius:5px; background: linear-gradient(90deg, var(--accent), #17c96b); transition: width .3s ease; }
+  .objQualityFill.gold{ background: linear-gradient(90deg, var(--gold), var(--amber)); }
+  .objQualityFill.danger{ background: linear-gradient(90deg, #ff8a5a, var(--danger)); }
+  .objStatRow{
+    display:flex; align-items:center; justify-content:space-between;
+    background: var(--panel2); border:1px solid var(--border); border-radius:12px;
+    padding:11px 13px; margin-bottom:8px; font-size:12px; font-weight:700; color:var(--text-dim);
+  }
+  .objStatRow b{ color:var(--text); font-size:13.5px; font-weight:900; }
+  #objRepairBtn{ margin-top:10px; }
+  #objSellBtn{ margin-top:8px; }
+  /* v24 (bod 6 zadání) — vylepšení postavených objektů přímo z detailu */
+  #objUpgradeSection{
+    background: linear-gradient(180deg, rgba(57,255,140,0.10), rgba(57,255,140,0.03));
+    border:1px solid rgba(57,255,140,0.28); border-radius:14px;
+    padding:12px 13px; margin-bottom:10px;
+  }
+  #objUpgradeSection.hidden{ display:none; }
+  .objUpgradeRow{ display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; gap:10px; }
+  .objUpgradeLabel{ font-size:13px; font-weight:900; color:var(--accent); margin-bottom:3px; }
+  .objUpgradeDesc{ font-size:11.5px; font-weight:600; color:var(--text-dim); line-height:1.4; }
+  #objUpgradeBtn{ width:100%; margin-top:0; }
+  #objUpgradeBtn:disabled{ opacity:0.5; }
+  /* v9 (bod 2 zadání) — přiřazení personálu přímo z detail-panelu stavby */
+  .objStaffTitle{ font-size:11px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.04em; margin:14px 0 6px; }
+  .objStaffAssignRow{ background: var(--panel2); border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin-bottom:6px; }
+
+  /* ===================== PAUSE MENU ===================== */
+  #pauseOverlay .card{ text-align:center; }
+  #pauseOverlay h2{ margin-bottom: 18px; }
+  .stadNameSmall{ color:var(--accent); font-weight:800; }
+
+  #loadingScreen{
+    position:absolute; inset:0; z-index:300; background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  }
+  .spinner{
+    width:44px;height:44px;border-radius:50%; border:4px solid rgba(57,255,140,0.18);
+    border-top-color: var(--accent); animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  #loadingScreen.hidden{ display:none; }
+
+  /* ===================== INTERAKTIVNI TUTORIAL / PRUVODCE (manazer) =====================
+     Novy interaktivni onboarding (viz JS sekce 22). Spotlight box (#tutorialSpot) se
+     jednoduchym trikem s obrim box-shadow presune presne na getBoundingClientRect() cile,
+     aniz by potreboval blokujici fullscreen overlay div -- klik na zvyrazneny prvek i
+     tazeni po 3D ploche tak funguje uplne normalne skrz. Karta (#tutorialCard) je jediny
+     prvek s pointer-events:auto. */
+  #tutorialOverlay{ position:absolute; inset:0; z-index:400; pointer-events:none; }
+  #tutorialOverlay.hidden{ display:none; }
+  #tutorialSpot{
+    position:absolute; top:0; left:0; width:0; height:0; border-radius:16px;
+    box-shadow: 0 0 0 9999px rgba(3,4,6,0.78);
+    transition: top .32s cubic-bezier(.2,.9,.25,1), left .32s cubic-bezier(.2,.9,.25,1),
+                width .32s cubic-bezier(.2,.9,.25,1), height .32s cubic-bezier(.2,.9,.25,1);
+    pointer-events:none;
+  }
+  #tutorialSpot.on{
+    border:2px solid var(--accent);
+    animation: tutPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes tutPulse{
+    0%,100%{ box-shadow: 0 0 0 9999px rgba(3,4,6,0.78), 0 0 0 6px rgba(57,255,140,0.22), 0 0 22px rgba(57,255,140,0.45); }
+    50%{ box-shadow: 0 0 0 9999px rgba(3,4,6,0.78), 0 0 0 10px rgba(57,255,140,0.1), 0 0 34px rgba(57,255,140,0.75); }
+  }
+  #tutorialCard{
+    position:absolute; width:min(340px, calc(100% - 24px)); max-height:70vh; overflow-y:auto;
+    background: linear-gradient(160deg, rgba(24,25,34,0.98), rgba(15,16,22,0.98));
+    border:1px solid rgba(57,255,140,0.35); border-radius:18px;
+    padding:16px 16px 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    pointer-events:auto;
+  }
+  #tutorialCard .tutHead{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  #tutorialMgrAvatar{
+    width:46px; height:46px; border-radius:50%; flex-shrink:0;
+    background: linear-gradient(150deg, #1c2230, #0d1017);
+    border:2px solid var(--accent); box-shadow:0 0 14px rgba(57,255,140,0.35);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  #tutorialMgrAvatar svg{ width:34px; height:34px; }
+  .tutHeadText{ flex:1; min-width:0; }
+  #tutorialName{ font-size:12.5px; font-weight:900; color:var(--accent); line-height:1.25; }
+  #tutorialRole{ font-size:10px; font-weight:700; color:var(--text-dim); }
+  #tutorialSkipX{
+    width:24px; height:24px; border-radius:50%; background:rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:center; color:var(--text-dim);
+    cursor:pointer; flex-shrink:0; font-size:14px; font-weight:800; line-height:1;
+  }
+  #tutorialSkipX:active{ transform:scale(0.9); }
+  #tutorialTitle{ font-size:15px; font-weight:900; margin:2px 0 6px; color:var(--text); }
+  #tutorialText{ font-size:12.5px; line-height:1.5; color:var(--text-dim); font-weight:600; }
+  #tutorialText b{ color:var(--text); }
+  #tutorialWaitHint{
+    margin-top:10px; display:flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:800; color:var(--accent);
+  }
+  #tutorialWaitHint.hidden{ display:none; }
+  #tutorialWaitHint .dotPulse{ width:7px; height:7px; border-radius:50%; background:var(--accent); animation: tutDot 1s ease-in-out infinite; flex-shrink:0; }
+  @keyframes tutDot{ 0%,100%{opacity:0.35;} 50%{opacity:1;} }
+  #tutorialFoot{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px; }
+  #tutorialDots{ display:flex; gap:4px; flex-wrap:wrap; max-width:150px; }
+  #tutorialDots span{ width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,0.18); flex-shrink:0; }
+  #tutorialDots span.on{ background:var(--accent); width:14px; border-radius:4px; }
+  #tutorialFootBtns{ display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  #tutorialNextBtn{
+    background: linear-gradient(135deg, var(--accent), #17c96b); color:#032313;
+    border-radius:11px; padding:9px 16px; font-weight:900; font-size:12px; cursor:pointer; white-space:nowrap;
+  }
+  #tutorialNextBtn:active{ transform:scale(0.96); }
+  #tutorialNextBtn.hidden{ display:none; }
+  #tutorialSecondaryBtn{
+    color:var(--text-dim); font-size:10.5px; font-weight:700;
+    cursor:pointer; text-decoration:underline; white-space:nowrap;
+  }
+  #tutorialSecondaryBtn.hidden{ display:none; }
+  /* v11 — jemné zatřesení kartou, když hráč klikne mimo povolený cíl
+     (viz tutorialGuardClick/tutorialNudge v JS sekci 22). */
+  @keyframes tutCardShake{
+    10%,90%{ transform:translateX(-3px); }
+    20%,80%{ transform:translateX(4px); }
+    30%,50%,70%{ transform:translateX(-7px); }
+    40%,60%{ transform:translateX(7px); }
+  }
+  #tutorialCard.tutShake{ animation: tutCardShake 0.4s ease; }
+
+  /* ===================== MANAŽERSKÉ OKNO PŘI LEVEL-UPU (v11) =====================
+     Stejný manažer Marek se ozve i mimo tutoriál, kdykoliv hráč postoupí na
+     nový level (viz queueManagerLevelUpPopup/showManagerLevelUpPopup v JS). */
+  #levelUpMgrOverlay .card{ max-width:360px; }
+  #levelUpMgrHead{ display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+  #levelUpMgrAvatar{
+    width:52px; height:52px; border-radius:50%; flex-shrink:0;
+    background: linear-gradient(150deg, #1c2230, #0d1017);
+    border:2px solid var(--accent); box-shadow:0 0 16px rgba(57,255,140,0.4);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  #levelUpMgrAvatar svg{ width:38px; height:38px; }
+  #levelUpMgrHeadText{ flex:1; min-width:0; }
+  #levelUpMgrName{ font-size:12.5px; font-weight:900; color:var(--accent); }
+  #levelUpMgrSub{ font-size:10px; font-weight:700; color:var(--text-dim); }
+  #levelUpMgrLevel{ font-size:18px; font-weight:900; margin:4px 0 2px; }
+  #levelUpMgrReward{ font-size:13px; font-weight:800; color:var(--accent); margin-bottom:10px; }
+  #levelUpMgrUnlocksLabel{ font-size:10.5px; font-weight:800; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; }
+  #levelUpMgrUnlocks{ display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+  .lvlUpUnlockRow{ display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--text); background:rgba(57,255,140,0.08); border:1px solid rgba(57,255,140,0.2); border-radius:10px; padding:8px 10px; }
+  .lvlUpUnlockRow .ic{ flex-shrink:0; color:var(--accent); display:flex; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <div id="rotateOverlay">
+    <div class="ic"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11.5 18h1"/></svg></div>
+    <h2>Otoč zařízení na šířku</h2>
+    <p>Stadion Tycoon se hraje v landscape režimu — otoč telefon na bok.</p>
+  </div>
+
+  <div id="loadingScreen">
+    <div class="spinner"></div>
+    <div style="color:var(--text-dim); font-size:13px; font-weight:700;">Stavíme stadion…</div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hudTop">
+    <div class="hudLeft">
+      <div class="pill money" id="pillMoney" title="Směnárna měn"><span class="ic"></span><span id="moneyVal">0 €</span></div>
+      <div class="pill income" id="pillIncome"><span class="ic"></span><span id="incomeVal">0 €/h</span></div>
+      <div class="pill capacity" id="pillCapacity"><span class="ic"></span><span id="capacityVal">0</span></div>
+      <div class="pill security" id="pillSecurity"><span class="ic"></span><span id="securityVal">0%</span></div>
+      <div class="pill satisfaction" id="pillSatisfaction"><span class="ic"></span><span id="satisfactionVal">0%</span></div>
+    </div>
+    <div class="hudRight">
+      <div id="moveToolBtn" title="Přesunout stavbu"></div>
+      <div id="pathToolBtn" title="Kreslit cestu"></div>
+      <div id="eraseToolBtn" title="Smazat cestu"></div>
+      <!-- v21 (bod 4 zadání) — otočit celou scénu/kameru do stran (i gestem dvěma prsty, viz onPointerMove) -->
+      <div id="camRotateLeftBtn" title="Otočit kameru vlevo"></div>
+      <div id="camRotateRightBtn" title="Otočit kameru vpravo"></div>
+      <div id="staffMgmtBtn" title="Správa personálu"></div>
+      <div id="muteBtn" title="Zvuk"></div>
+      <div id="autoBuildBtn" title="Auto-build" style="display:none"></div>
+      <div id="pauseBtn"></div>
+    </div>
+  </div>
+  <div id="levelBar">
+    <div id="levelBarInner" title="Zobrazit Stadium Pass">
+      <div id="levelBadge">1</div>
+      <div id="xpTrack"><div id="xpFill"></div></div>
+      <div id="levelName">Vesnický plácek</div>
+    </div>
+  </div>
+  <div id="floorSwitcher"></div>
+  <div id="debtBanner">
+    <div class="debtCard">
+      <div class="debtTitle"><span class="ic" id="debtIcon"></span>Klub je v mínusu — nabídka na omezený čas!</div>
+      <div class="debtChallengeRow" id="debtChallengeBtn">
+        <span class="ic" id="debtChallengeIcon"></span>
+        <span class="debtChallengeText" id="debtChallengeText">Sponzorská smlouva</span>
+        <span class="debtChallengeAmt" id="debtChallengeAmt">+500 €</span>
+      </div>
+      <div class="debtTimerTrack"><div class="debtTimerFill" id="debtTimerFill"></div></div>
+    </div>
+  </div>
+
+  <div id="placeBanner">
+    <div class="pIcon" id="placeIcon"></div>
+    <div class="pText" id="placeText">Umísti stavbu<small>Přetáhni kamkoliv na plochu</small></div>
+    <div id="placeRotate" title="Otočit"></div>
+    <div id="placeCancel">Zrušit</div>
+  </div>
+
+  <!-- Bottom tabs -->
+  <div id="hudBottom">
+    <div class="tabBtn active" data-tab="home"><span class="ic" id="tabIconHome"></span>Stadion</div>
+    <div class="tabBtn" data-tab="shop"><span class="ic" id="tabIconShop"></span>Obchod</div>
+    <div class="tabBtn" data-tab="floors"><span class="ic" id="tabIconFloors"></span>Patra</div>
+    <div class="tabBtn" data-tab="stats"><span class="ic" id="tabIconStats"></span>Statistiky</div>
+  </div>
+
+  <!-- Shop panel -->
+  <div id="shopPanel">
+    <div class="panelHead">
+      <h3>Obchod</h3>
+      <div class="panelHeadRight">
+        <div class="switchWrap" id="autoBuildSwitchWrap" style="display:none"><div class="switch" id="autoBuildSwitch"><div class="knob"></div></div>Auto-build</div>
+        <div class="panelClose" id="closeShop"></div>
+      </div>
+    </div>
+    <div id="shopSearchRow">
+      <span class="ic"></span>
+      <input id="shopSearchInput" type="text" placeholder="Hledat v obchodě…" autocomplete="off" />
+      <div id="shopSearchClear">×</div>
+    </div>
+    <div class="catTabs" id="catTabs"></div>
+    <div id="shopList"></div>
+  </div>
+
+  <!-- Floors panel -->
+  <div id="floorPanel">
+    <div class="panelHead">
+      <h3>Patra stadionu</h3>
+      <div class="panelClose" id="closeFloors"></div>
+    </div>
+    <div id="floorList"></div>
+  </div>
+
+  <!-- Stats panel -->
+  <div id="statsPanel">
+    <div class="panelHead">
+      <h3>Statistiky klubu</h3>
+      <div class="panelClose" id="closeStats"></div>
+    </div>
+    <div id="statsList"></div>
+  </div>
+
+  <!-- Detail postavené stavby (bod 2 zadání) -->
+  <div id="objectPanel">
+    <div class="panelHead">
+      <h3 id="objPanelName">Stavba</h3>
+      <div class="panelClose" id="closeObjectPanel"></div>
+    </div>
+    <div id="objPreviewWrap"><canvas id="objPreviewCanvas"></canvas></div>
+    <div class="objBody">
+      <div class="objConditionRow">
+        <div class="objConditionLabel" id="objConditionLabel">Vynikající stav</div>
+        <div class="objConditionPct accent" id="objConditionPct">100 %</div>
+      </div>
+      <div class="objQualityTrack"><div class="objQualityFill" id="objQualityFill" style="width:100%"></div></div>
+      <div class="objStatRow"><span>Vydělává</span><b id="objIncomeVal">—</b></div>
+      <div class="objStatRow"><span>Postaveno</span><b id="objBuiltVal">—</b></div>
+      <div id="objStaffSection"></div>
+      <div id="objUpgradeSection" class="hidden">
+        <div class="objUpgradeRow">
+          <div class="objUpgradeInfo">
+            <div class="objUpgradeLabel" id="objUpgradeLabel">Úroveň 1</div>
+            <div class="objUpgradeDesc" id="objUpgradeDesc"></div>
+          </div>
+        </div>
+        <button class="btnGhost" id="objUpgradeBtn">Vylepšit</button>
+      </div>
+      <button class="btnPrimary" id="objRepairBtn">Opravit</button>
+      <button class="btnGhost hidden" id="objFinishBtn">Dokončit ihned</button>
+      <button class="btnGhost" id="objMoveBtn">Přesunout</button>
+      <button class="btnGhost hidden" id="objSignBtn">Upravit nápis</button>
+      <button class="btnGhost hidden" id="objFacadeBtn">Vzhled fasády</button>
+      <button class="btnDanger" id="objSellBtn">Prodat</button>
+    </div>
+  </div>
+
+  <!-- v14 (bod 1 zadání) — pop-up výběr stavby pro klepnutý prázdný slot
+       uvnitř komplexu (turnikety, pokladny, stánky, toalety…), přesně
+       jako v Airport Manageru. Otevírá/plní openSlotBuildMenu/renderSlotMenu
+       v JS, viz handleStageTap. -->
+  <div id="slotMenuPanel">
+    <div class="panelHead">
+      <h3>Postavit do tohoto místa</h3>
+      <div class="panelClose" id="closeSlotMenu"></div>
+    </div>
+    <div class="catTabs" id="slotMenuCatTabs"></div>
+    <div id="slotMenuList"></div>
+  </div>
+
+  <!-- Onboarding -->
+  <div class="overlay hidden" id="onboardOverlay">
+    <div class="card">
+      <div class="cardIcon" id="onboardIcon"></div>
+      <h2>Založ svůj stadion</h2>
+      <p class="sub">Vítej ve Stadion Tycoonu! Začínáš na obyčejné louce — pojmenuj svůj budoucí stadion a pusť se do budování.</p>
+      <div class="fieldLabel">Název stadionu</div>
+      <input id="nameInput" maxlength="28" placeholder="Bažant Aréna" autocomplete="off" />
+      <div class="suggestRow" id="suggestRow"></div>
+      <button class="btnPrimary" id="startBtn">Založit stadion</button>
+    </div>
+  </div>
+
+  <!-- Welcome back / offline earnings -->
+  <div class="overlay hidden" id="welcomeOverlay">
+    <div class="card">
+      <div class="cardIcon" id="welcomeIcon"></div>
+      <h2 style="text-align:center;">Vítej zpět!</h2>
+      <p class="sub" style="text-align:center;" id="welcomeSub">Zatímco jsi byl(a) pryč, tvůj stadion vydělával.</p>
+      <div class="earnedBig" id="earnedVal">+0 €</div>
+      <div class="earnedSub" id="earnedSub"></div>
+      <button class="btnPrimary" id="collectBtn">Vybrat</button>
+    </div>
+  </div>
+
+  <!-- Pause menu -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="card">
+      <h2>Pauza</h2>
+      <p class="sub"><span class="stadNameSmall" id="pauseStadName">Stadion</span> — hra je pozastavena</p>
+      <button class="btnPrimary" id="resumeBtn">Pokračovat</button>
+      <button class="btnGhost" id="restartInfoBtn">Spustit průvodce</button>
+      <button class="btnDanger" id="exitBtn">Opustit stadion</button>
+    </div>
+  </div>
+
+  <!-- Vlastní text cedule (bod 6 zadání) -->
+  <div class="overlay hidden" id="signEditOverlay">
+    <div class="card">
+      <h2 style="text-align:center;">Nápis na ceduli</h2>
+      <p class="sub" style="text-align:center;">Napiš si vlastní text — zobrazí se přímo na postavené ceduli.</p>
+      <input id="signTextInput" type="text" maxlength="40" placeholder="FC Bažanti" />
+      <button class="btnPrimary" id="signSaveBtn">Uložit</button>
+      <button class="btnGhost" id="signCloseBtn">Zavřít</button>
+    </div>
+  </div>
+
+  <!-- Vzhled fasády (v22, bod 3 zadání) — vlastní barva obkladu, vlastní
+       nápis/motto, případně vlastní fotka místo klubového loga na panelu. -->
+  <div class="overlay hidden" id="facadeEditOverlay">
+    <div class="card">
+      <h2 style="text-align:center;">Vzhled fasády</h2>
+      <p class="sub" style="text-align:center;">Vyber si barvu obkladu, napiš vlastní text, nebo nahraj fotku místo klubového loga.</p>
+      <div class="fieldLabel">Barva obkladu</div>
+      <input id="facadeColorInput" type="color" value="#9aa0ac" />
+      <div class="fieldLabel">Vlastní text na panelu</div>
+      <input id="facadeTextInput" type="text" maxlength="24" placeholder="FC BAŽANTI" />
+      <div class="fieldLabel">Vlastní fotka na panelu</div>
+      <div class="facadePhotoRow">
+        <img id="facadePhotoPreview" class="hidden" />
+        <label class="btnGhost facadePhotoPickBtn" for="facadePhotoInput">Vybrat fotku</label>
+        <input id="facadePhotoInput" type="file" accept="image/*" class="hidden" />
+        <button class="btnGhost hidden" id="facadePhotoClearBtn">Odebrat fotku</button>
+      </div>
+      <button class="btnPrimary" id="facadeSaveBtn">Uložit</button>
+      <button class="btnGhost" id="facadeCloseBtn">Zavřít</button>
+    </div>
+  </div>
+
+  <!-- Směnárna měn: coiny z Bažant Soccer -> eura stadionu -->
+  <div class="overlay hidden" id="exchangeOverlay">
+    <div class="card">
+      <div class="cardIcon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="12" r="8" opacity="0.001"/><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5V8.5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5V15.5h5"/></svg></div>
+      <h2 style="text-align:center;">Směnárna měn</h2>
+      <p class="sub" style="text-align:center;">Směň coiny z hlavní hry Bažant Soccer za eura pro svůj stadion.</p>
+      <div class="exchangeBalances">
+        <div class="exBalRow"><span>Coiny — Bažant Soccer</span><b id="exCoinsVal">0</b></div>
+        <div class="exBalRow"><span>Eura — Stadion</span><b id="exEurosVal">0 €</b></div>
+      </div>
+      <div class="fieldLabel">Množství coinů k výměně</div>
+      <input id="exchangeInput" type="number" inputmode="numeric" min="1" step="1" placeholder="0" />
+      <div class="exchangeRateNote" id="exchangeRateNote">Aktuální kurz: 1 coin = 1 €</div>
+      <div class="suggestRow" id="exchangeQuick"></div>
+      <button class="btnPrimary" id="exchangeConfirmBtn">Směnit</button>
+      <button class="btnGhost" id="exchangeCloseBtn">Zavřít</button>
+    </div>
+  </div>
+
+  <!-- Stadium Pass — časová osa odměn za level (bod 3 zadání) -->
+  <div id="passPanel">
+    <div class="panelHead">
+      <h3>Stadium Pass</h3>
+      <div class="panelClose" id="closePass"></div>
+    </div>
+    <div id="passList"></div>
+  </div>
+
+  <!-- Sprava personalu (bod 3 zadani) -->
+  <div id="staffPanel">
+    <div class="panelHead">
+      <h3>Sprava personalu</h3>
+      <div class="panelClose" id="closeStaffPanel"></div>
+    </div>
+    <div id="staffList"></div>
+  </div>
+
+  <div class="toast" id="levelToast">
+    <div class="tTitle">Nový level!</div>
+    <div class="tBig" id="levelToastText">Level 2</div>
+    <div class="tSub" id="levelToastReward">+0 € odměna ze Stadium Passu</div>
+  </div>
+
+  <!-- Manazerske okno pri postupu na novy level (v11), nezavisle na tutorialu -->
+  <div class="overlay hidden" id="levelUpMgrOverlay">
+    <div class="card">
+      <div id="levelUpMgrHead">
+        <div id="levelUpMgrAvatar">
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 60c0-15 9-23 26-23s26 8 26 23" fill="#18243b"/>
+            <path d="M24 40 L32 56 L21 45 Z" fill="#0f1826"/>
+            <path d="M40 40 L32 56 L43 45 Z" fill="#0f1826"/>
+            <path d="M26 38 L32 50 L38 38 L34.5 35.5 L29.5 35.5 Z" fill="#eef2f7"/>
+            <path d="M29.8 38 L34.2 38 L36 49 L32 58 L28 49 Z" fill="#ffd35a"/>
+            <rect x="26" y="28" width="12" height="12" rx="4" fill="#e3a97c"/>
+            <circle cx="32" cy="20" r="14" fill="#f0be91"/>
+            <path d="M18 18c0-9 6.5-14 14-14s14 5 14 14c0-3.5-2.2-5.8-4.5-5.8-1 3.4-4.4 4.6-9.5 4.6s-8.5-1.2-9.5-4.6c-2.3 0-4.5 2.3-4.5 5.8z" fill="#2b2118"/>
+            <circle cx="27.5" cy="19.5" r="1.4" fill="#2b2118"/>
+            <circle cx="36.5" cy="19.5" r="1.4" fill="#2b2118"/>
+            <path d="M26.5 23.5c2.4 2.2 8.6 2.2 11 0" stroke="#8a5a3a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div id="levelUpMgrHeadText">
+          <div id="levelUpMgrName">Marek, provozní manažer</div>
+          <div id="levelUpMgrSub">Hlásí se s novinkou</div>
+        </div>
+      </div>
+      <div id="levelUpMgrLevel">Level 2</div>
+      <div id="levelUpMgrReward">+0 € odměna ze Stadium Passu</div>
+      <div id="levelUpMgrUnlocksLabel">Co je nového</div>
+      <div id="levelUpMgrUnlocks"></div>
+      <button class="btnPrimary" id="levelUpMgrBtn">Super, jedeme dál!</button>
+    </div>
+  </div>
+
+  <!-- Interaktivni tutorial / pruvodce (manazer stadionu) -->
+  <div id="tutorialOverlay" class="hidden">
+    <div id="tutorialSpot"></div>
+    <div id="tutorialCard">
+      <div class="tutHead">
+        <div id="tutorialMgrAvatar">
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 60c0-15 9-23 26-23s26 8 26 23" fill="#18243b"/>
+            <path d="M24 40 L32 56 L21 45 Z" fill="#0f1826"/>
+            <path d="M40 40 L32 56 L43 45 Z" fill="#0f1826"/>
+            <path d="M26 38 L32 50 L38 38 L34.5 35.5 L29.5 35.5 Z" fill="#eef2f7"/>
+            <path d="M29.8 38 L34.2 38 L36 49 L32 58 L28 49 Z" fill="#ffd35a"/>
+            <rect x="26" y="28" width="12" height="12" rx="4" fill="#e3a97c"/>
+            <circle cx="32" cy="20" r="14" fill="#f0be91"/>
+            <path d="M18 18c0-9 6.5-14 14-14s14 5 14 14c0-3.5-2.2-5.8-4.5-5.8-1 3.4-4.4 4.6-9.5 4.6s-8.5-1.2-9.5-4.6c-2.3 0-4.5 2.3-4.5 5.8z" fill="#2b2118"/>
+            <circle cx="27.5" cy="19.5" r="1.4" fill="#2b2118"/>
+            <circle cx="36.5" cy="19.5" r="1.4" fill="#2b2118"/>
+            <path d="M26.5 23.5c2.4 2.2 8.6 2.2 11 0" stroke="#8a5a3a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="tutHeadText">
+          <div id="tutorialName">Marek, provozní manažer</div>
+          <div id="tutorialRole">Tvůj průvodce stadionem</div>
+        </div>
+        <div id="tutorialSkipX" title="Zavřít průvodce">×</div>
+      </div>
+      <div id="tutorialTitle"></div>
+      <div id="tutorialText"></div>
+      <div id="tutorialWaitHint" class="hidden"><span class="dotPulse"></span>Čekám, až to uděláš…</div>
+      <div id="tutorialFoot">
+        <div id="tutorialDots"></div>
+        <div id="tutorialFootBtns">
+          <div id="tutorialSecondaryBtn" class="hidden">Přeskočit krok →</div>
+          <div id="tutorialNextBtn">Pokračovat →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/stadium-tycoon-game.js"></script>
+</body>
+</html>

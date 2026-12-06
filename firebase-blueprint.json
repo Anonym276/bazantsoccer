@@ -1,0 +1,612 @@
+
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user within the Bažant Arena game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name chosen by the user."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "displayName"
+      ]
+    },
+    "PlayerState": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PlayerState",
+      "type": "object",
+      "description": "Represents the game state of a player, including coins, owned cards, squad, and other statistics.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 PlayerState)"
+        },
+        "coins": {
+          "type": "number",
+          "description": "The number of coins the player has."
+        },
+        "ownedCardIds": {
+          "type": "array",
+          "description": "References to Card. (Relationship: PlayerState 1:N Card)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "squadCardIds": {
+          "type": "array",
+          "description": "References to Card. Represents the player's current squad using Card IDs for each position [LD, RD, LA, CA, RA, GK]. (Relationship: PlayerState 1:N Card)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "matchesPlayed": {
+          "type": "number",
+          "description": "The number of matches the player has played."
+        },
+        "matchesWon": {
+          "type": "number",
+          "description": "The number of matches the player has won."
+        },
+        "leaguesCompleted": {
+          "type": "number",
+          "description": "The number of leagues the player has completed."
+        },
+        "xp": {
+          "type": "number",
+          "description": "The total experience points of the player."
+        },
+        "leagueActive": {
+          "type": "boolean",
+          "description": "Whether the player's current league is active."
+        },
+        "leagueMatchesPlayed": {
+          "type": "number",
+          "description": "The number of matches played in the current league."
+        },
+        "leagueWins": {
+          "type": "number",
+          "description": "The number of wins in the current league."
+        },
+        "leagueCooldownEndsAt": {
+          "type": "number",
+          "description": "Timestamp indicating when the league cooldown ends."
+        },
+        "giftCodesRedeemed": {
+          "type": "array",
+          "description": "References to GiftCode. A list of gift code IDs that the player has redeemed. (Relationship: PlayerState 1:N GiftCode)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "completedQuestIds": {
+          "type": "array",
+          "description": "References to Quest. A list of quest IDs that the player has completed. (Relationship: PlayerState 1:N Quest)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "questProgress": {
+          "type": "array",
+          "description": "A map of quest IDs to the player's progress on those quests.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dailyStreak": {
+          "type": "number",
+          "description": "The current daily login streak of the player."
+        },
+        "lastDailyClaim": {
+          "type": "string",
+          "description": "The date of the last daily reward claim (YYYY-MM-DD)."
+        }
+      },
+      "required": [
+        "userId",
+        "coins",
+        "ownedCardIds",
+        "squadCardIds",
+        "matchesPlayed",
+        "matchesWon",
+        "leaguesCompleted",
+        "xp",
+        "leagueActive",
+        "leagueMatchesPlayed",
+        "leagueWins"
+      ]
+    },
+    "Card": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Card",
+      "type": "object",
+      "description": "Represents a Bažant Soccer player card.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the card entity."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the card image.",
+          "format": "uri"
+        },
+        "attack": {
+          "type": "number",
+          "description": "Attack stat of the card (0-100)."
+        },
+        "defense": {
+          "type": "number",
+          "description": "Defense stat of the card (0-100)."
+        },
+        "overall": {
+          "type": "number",
+          "description": "Overall rating of the card (0-100)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the card in coins."
+        }
+      },
+      "required": [
+        "id",
+        "imageUrl",
+        "attack",
+        "defense",
+        "overall",
+        "price"
+      ]
+    },
+    "ShopOffer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ShopOffer",
+      "type": "object",
+      "description": "Represents an offer in the shop to buy a card or coins.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the shop offer entity."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of the offer ('card' or 'coins')."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reference to Card. ID of the card being offered, or 'coins' if the offer is for coins. (Relationship: ShopOffer 1:1 Card)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of coins offered if the type is 'coins'."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the offer in coins."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the shop offer image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "itemId",
+        "price"
+      ]
+    },
+    "GiftCode": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GiftCode",
+      "type": "object",
+      "description": "Represents a gift code that players can redeem for rewards.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique code that players can enter to redeem the gift."
+        },
+        "rewardType": {
+          "type": "string",
+          "description": "Type of the reward ('card' or 'coins')."
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Reference to Card. ID of the card being offered as a reward, or null if the reward is for coins. (Relationship: GiftCode 1:1 Card)"
+        },
+        "coinsAmount": {
+          "type": "number",
+          "description": "Amount of coins offered as a reward if the type is 'coins'."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp indicating when the gift code was created."
+        },
+        "redeemedBy": {
+          "type": "array",
+          "description": "References to User. A list of user IDs that have redeemed this gift code. (Relationship: GiftCode 1:N User)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "rewardType",
+        "createdAt",
+        "redeemedBy"
+      ]
+    },
+    "Tournament": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tournament",
+      "type": "object",
+      "description": "Represents a tournament event in the game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the tournament entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the tournament."
+        },
+        "endDate": {
+          "type": "number",
+          "description": "Timestamp indicating when the tournament ends."
+        },
+        "difficulty": {
+          "type": "number",
+          "description": "Difficulty level of the tournament."
+        },
+        "entryFee": {
+          "type": "number",
+          "description": "Entry fee in coins to participate in the tournament."
+        },
+        "rewardType": {
+          "type": "string",
+          "description": "Type of reward for winning the tournament ('card' or 'coins')."
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Reference to Card. ID of the card being offered as a reward, or null if the reward is for coins. (Relationship: Tournament 1:1 Card)"
+        },
+        "coinsAmount": {
+          "type": "number",
+          "description": "Amount of coins offered as a reward if the type is 'coins'."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp indicating when the tournament was created."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "endDate",
+        "difficulty",
+        "entryFee",
+        "rewardType",
+        "createdAt"
+      ]
+    },
+    "Quest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quest",
+      "type": "object",
+      "description": "Represents a quest or mission that players can complete for rewards.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the quest entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the quest."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the quest."
+        },
+        "minLevel": {
+          "type": "number",
+          "description": "Minimum player level required to start the quest."
+        },
+        "maxLevel": {
+          "type": "number",
+          "description": "Maximum player level required to start the quest."
+        },
+        "condition": {
+          "type": "string",
+          "description": "Condition to complete the quest (e.g., 'Play:3 Matches')."
+        },
+        "rewardType": {
+          "type": "string",
+          "description": "Type of reward for completing the quest ('card' or 'coins')."
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Reference to Card. ID of the card being offered as a reward, or null if the reward is for coins. (Relationship: Quest 1:1 Card)"
+        },
+        "coinsAmount": {
+          "type": "number",
+          "description": "Amount of coins offered as a reward if the type is 'coins'."
+        },
+        "rewardXp": {
+            "type": "number",
+            "description": "Amount of XP offered as a reward for completing the quest."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp indicating when the quest was created."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "minLevel",
+        "maxLevel",
+        "condition",
+        "rewardType",
+        "rewardXp",
+        "createdAt"
+      ]
+    },
+    "DailyReward": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DailyReward",
+      "type": "object",
+      "description": "Represents a daily reward for a specific date.",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "The date for the reward (YYYY-MM-DD)."
+        },
+        "rewardType": {
+          "type": "string",
+          "description": "Type of reward ('card', 'coins', or 'pack')."
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Reference to Card. ID of the card being offered as a reward."
+        },
+        "coinsAmount": {
+          "type": "number",
+          "description": "Amount of coins offered as a reward."
+        },
+        "packType": {
+          "type": "string",
+          "description": "Type of pack offered as a reward."
+        }
+      },
+      "required": [
+        "date",
+        "rewardType"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to store user profiles. Only the authenticated user can read/write their own profile data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/player_state",
+        "definition": {
+          "entityName": "PlayerState",
+          "schema": {
+            "$ref": "#/backend/entities/PlayerState"
+          },
+          "description": "Subcollection to store player-specific game state. Only the authenticated user can read/write their own state.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/cards/{cardId}",
+        "definition": {
+          "entityName": "Card",
+          "schema": {
+            "$ref": "#/backend/entities/Card"
+          },
+          "description": "Collection to store card data. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "cardId",
+              "description": "The unique identifier for the card."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/shop_offers/{shopOfferId}",
+        "definition": {
+          "entityName": "ShopOffer",
+          "schema": {
+            "$ref": "#/backend/entities/ShopOffer"
+          },
+          "description": "Collection to store shop offers. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "shopOfferId",
+              "description": "The unique identifier for the shop offer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gift_codes/{giftCodeId}",
+        "definition": {
+          "entityName": "GiftCode",
+          "schema": {
+            "$ref": "#/backend/entities/GiftCode"
+          },
+          "description": "Collection to store gift codes. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "giftCodeId",
+              "description": "The unique identifier for the gift code."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tournaments/{tournamentId}",
+        "definition": {
+          "entityName": "Tournament",
+          "schema": {
+            "$ref": "#/backend/entities/Tournament"
+          },
+          "description": "Collection to store tournament data. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "tournamentId",
+              "description": "The unique identifier for the tournament."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quests/{questId}",
+        "definition": {
+          "entityName": "Quest",
+          "schema": {
+            "$ref": "#/backend/entities/Quest"
+          },
+          "description": "Collection to store quest data. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "questId",
+              "description": "The unique identifier for the quest."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/push_subscriptions/{subscriptionId}",
+        "definition": {
+          "entityName": "PushSubscription",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "endpoint": { "type": "string" },
+              "keys": {
+                "type": "object",
+                "properties": {
+                  "p256dh": { "type": "string" },
+                  "auth": { "type": "string" }
+                }
+              },
+              "createdAt": { "type": "number" }
+            }
+          },
+          "description": "Stores web push subscriptions for a user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "subscriptionId",
+              "description": "The unique identifier for the subscription."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sent_notifications/{notificationId}",
+        "definition": {
+          "entityName": "SentNotification",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "userId": { "type": "string" },
+              "tournamentId": { "type": "string" },
+              "sentAt": { "type": "number" },
+              "day": { "type": "number" }
+            }
+          },
+          "description": "Tracks sent push notifications to avoid duplicates.",
+          "params": [
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/daily_rewards/{date}",
+        "definition": {
+          "entityName": "DailyReward",
+          "schema": {
+            "$ref": "#/backend/entities/DailyReward"
+          },
+          "description": "Collection to store daily rewards. Read-only access for all users, write access for admins (DBAC).",
+          "params": [
+            {
+              "name": "date",
+              "description": "The date for the reward (YYYY-MM-DD)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "user",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to store admin roles. Existence of document indicates admin rights (DBAC).",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to optimize security, scalability, and debuggability for the Bažant Arena game, adhering to the core design principles. The primary strategy is **Authorization Independence via Denormalization** to avoid `get()` calls in security rules and enable atomic operations. Structural Segregation ensures each collection has a homogeneous security posture. Access Modeling employs path-based ownership for user-specific data and membership maps for collaborative data.\n\n**Authorization Independence (Denormalization):**\n\n*   The `PlayerState` collection is located under the `users/{userId}` path, ensuring only the authenticated user can access their own player data. This avoids the need to verify user ownership through additional reads (`get()` calls) in the security rules, as ownership is directly derived from the path itself.\n\n**Structural Segregation:**\n\n*   The `/cards`, `/shop_offers`, `/gift_codes`, `/tournaments`, and `/quests` collections are used to store game-wide data. This segregation ensures that access control rules are consistent across all documents within each collection. Admins will have write access using DBAC principles.\n\n**Access Modeling:**\n\n*   **Path-Based Ownership:** The `/users/{userId}/player_state` collection uses path-based ownership, ensuring that only the authenticated user (`request.auth.uid`) can read/write their own player state.\n\n**QAPs (Rules are not Filters):**\n\n*   The structure supports secure `list` operations by ensuring that collections contain documents with similar access requirements. For instance, the `/cards` collection allows listing of all cards without filtering, as the rules ensure only authorized users can access card data.\n\n**DBAC:**\n\n*   Admin rights are verified using existence check to the `/roles_admin/{userId}` collection. This approach ensures that only admins can perform sensitive operations, such as creating or modifying game configuration data (cards, shop offers, etc.).\n\nIn summary, the proposed Firestore structure enables robust security rules by denormalizing authorization context, segregating data based on access needs, and using consistent access modeling patterns. This design promotes simplicity, scalability, and debuggability, while strictly adhering to the specified constraints."
+  }
+}

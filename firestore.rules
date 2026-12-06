@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isPlayerInMatch(matchId) {
+      // Allow if the user's ID is the matchId (they were challenged) or if they are the host.
+      let matchDoc = get(/databases/$(database)/documents/matches/$(matchId));
+      return isSignedIn() && (matchDoc.data.playerIds.includes(request.auth.uid));
+    }
+    
+    function isPlayerInPenaltyShootout(matchId) {
+      let matchDoc = get(/databases/$(database)/documents/penalty_shootouts/$(matchId));
+      return isSignedIn() && (request.auth.uid == matchDoc.data.guest.id || request.auth.uid == matchDoc.data.host.id);
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && 
+             (request.auth.token.email == 'tpriklenk@gmail.com' ||
+              request.auth.token.email == 'buk113.buukk1@gmail.com' || 
+              request.auth.token.email == 'admin44@admin.cz' ||
+              exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)));
+    }
+
+    match /game/config {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /cards/{cardId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /cardTemplates/{templateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      // Anyone signed in can read any user's profile (for searching/displaying friends).
+      allow get, list: if isSignedIn();
+      // Only the owner can write to their entire document...
+      allow create, delete: if isOwner(userId);
+      // ...with an exception: allow another signed-in user to update ONLY the `friendIds` field.
+      allow update: if isOwner(userId) || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['friendIds']));
+    }
+    
+    match /friend_requests/{requestId} {
+      // Any signed-in user can query/list and delete friend requests.
+      allow list, get, delete: if isSignedIn();
+      // Allow creating if you are the sender.
+      allow create: if isOwner(request.resource.data.fromUserId);
+    }
+
+    match /matches/{matchId} {
+      // Any signed-in user can query/list matches to find challenges.
+      allow get, list: if isSignedIn();
+      // The challenged player or the challenger can update/delete.
+      allow update, delete: if isSignedIn(); // TEMPORARY: Allow any signed-in user to update/delete matches for testing.
+      // Allow creating if the hostId in the new document matches the authenticated user.
+      allow create: if isSignedIn() && request.resource.data.player1.id == request.auth.uid;
+    }
+    
+    match /quickMatches/{code} {
+      // Quick Match lobby: čte kdokoli přihlášený (JOIN přes Match ID), zakládá host, připojit se může kdokoli.
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.hostId == request.auth.uid;
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn() && resource.data.hostId == request.auth.uid;
+    }
+
+    match /penalty_shootouts/{matchId} {
+      allow get, list: if isSignedIn();
+      allow update, delete: if isPlayerInPenaltyShootout(matchId);
+      // Anyone signed in can create a penalty challenge. Host must be the creator.
+      allow create: if isSignedIn() && request.resource.data.host.id == request.auth.uid;
+    }
+
+    match /users/{userId}/push_subscriptions/{subscriptionId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /daily_rewards/{date} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /roles_admin/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    match /situationReports/{reportId} {
+      allow create: if isSignedIn();
+      allow read: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+  }
+}

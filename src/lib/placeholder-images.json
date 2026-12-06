@@ -1,0 +1,52 @@
+{
+  "placeholderImages": [
+    {
+      "id": "main_menu_background",
+      "description": "A background for the main menu, showing a soccer stadium.",
+      "imageUrl": "https://images.unsplash.com/photo-1540379708242-14a809bef941?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxzb2NjZXIlMjBzdGFkaXVtfGVufDB8fHx8MTc2ODM4ODU1OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "soccer stadium"
+    },
+    {
+      "id": "squad_builder_background",
+      "description": "A background for the squad builder, showing a soccer pitch from above.",
+      "imageUrl": "https://images.unsplash.com/photo-1546608235-3310a2494cdf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzb2NjZXIlMjBwaXRjaHxlbnwwfHx8fDE3NjgzMzIyMTF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "soccer pitch"
+    },
+    {
+      "id": "match_field_illustration",
+      "description": "An illustration of a soccer field for the match simulation.",
+      "imageUrl": "https://images.unsplash.com/photo-1665897715257-8aee7bc65798?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzb2NjZXIlMjBmaWVsZCUyMGlsbHVzdHJhdGlvbnxlbnwwfHx8fDE3NjgzODg1NTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "soccer field illustration"
+    },
+    {
+      "id": "coin_icon",
+      "description": "An icon representing the in-game currency.",
+      "imageUrl": "https://images.unsplash.com/photo-1621504450181-5d356f61d307?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxnb2xkJTIwY29pbnxlbnwwfHx8fDE3NjgzMDU5Nzl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "gold coin"
+    },
+    {
+      "id": "default_offer_image",
+      "description": "A default image for shop offers.",
+      "imageUrl": "https://images.unsplash.com/photo-1592903297149-37fb25202dfa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxnaWZ0JTIwYm94fGVufDB8fHx8MTc2ODM3NjYzMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "gift box"
+    },
+    {
+      "id": "default_card_image",
+      "description": "A default image for a player card.",
+      "imageUrl": "https://images.unsplash.com/photo-1500389723459-ca24a5564899?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBzaWxob3VldHRlfGVufDB8fHx8MTc2ODM2NjE4NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person silhouette"
+    },
+    {
+      "id": "card_back_logo",
+      "description": "The logo for the back of the player cards.",
+      "imageUrl": "https://storage.googleapis.com/project-spark-301511.appspot.com/b5952d6a-5431-4c12-888e-64d55b0a701d/8f10eb9f-515a-4c25-83c3-305f24259b3d/original.png",
+      "imageHint": "FC Bazantnice logo"
+    },
+    {
+      "id": "penalty_background",
+      "description": "A background image for penalty shootouts.",
+      "imageUrl": "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      "imageHint": "soccer grass texture"
+    }
+  ]
+}

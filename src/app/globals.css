@@ -1,0 +1,315 @@
+/* Use a responsive root font-size to scale the entire UI proportionally. 
+   1vmin is 1% of the smaller viewport dimension (width or height).
+   This ensures that the UI scales down uniformly on smaller screens.
+   clamp() is used to set a minimum and maximum size for readability.
+*/
+html {
+  font-size: clamp(8px, 1.6vmin, 16px);
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  /* var(--font-inter) je self-hosted font z next/font/google (layout.tsx) —
+     stažený při buildu, funguje i zcela offline. Systémové fonty zůstávají
+     jako poslední záchrana, kdyby se proměnná z nějakého důvodu nenačetla. */
+  font-family: var(--font-inter), 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  :root {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 195 100% 50%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 9 93% 71%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 195 100% 50%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 195 100% 50%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 9 93% 71%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 195 100% 50%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  .game-container {
+    /* ── Jednotné fotbalové pozadí pro CELOU appku ──────────────────────────
+       Dřív mělo vlastní (a nestejné) pozadí jen hlavní menu a pár dalších
+       obrazovek mělo náhradní placeholder fotky (picsum.photos) nebo žádné
+       pozadí vůbec, takže to napříč sekcemi (Minihry, Liga, Turnaje, ...)
+       vypadalo nejednotně. Teď je stejné stadionové pozadí (fotka + tmavý
+       gradient + jemné linky hřiště + zelený nádech + horní světlo z
+       reflektorů) definované JEDNOU tady na sdíleném obalovém kontejneru
+       (src/app/page.tsx -> <main className="game-container">), přes který
+       se všechny sekce jen plynule vykreslují. Je to čistě CSS vrstva
+       (background-image na pozadí kontejneru), takže žádná komponenta ani
+       logika sekcí se tím nemění — funguje přesně jako předtím, jen vizuál
+       je teď konzistentní všude. */
+    @apply w-full h-full min-h-screen relative overflow-hidden bg-background;
+    background-image:
+      radial-gradient(ellipse at top, rgba(255, 255, 255, 0.06) 0%, transparent 55%),
+      repeating-linear-gradient(-35deg, rgba(57, 255, 140, 0.0225) 0px, rgba(57, 255, 140, 0.0225) 1px, transparent 1px, transparent 220px),
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 1px, transparent 1px, transparent 84px),
+      repeating-linear-gradient(65deg, rgba(255, 255, 255, 0.045) 0px, rgba(255, 255, 255, 0.045) 1px, transparent 1px, transparent 84px),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0.9) 100%),
+      url('/background.jpg');
+    background-size: auto, auto, auto, auto, auto, cover;
+    background-position: center, center, center, center, center, center;
+    background-repeat: no-repeat;
+  }
+}
+
+@layer components {
+  .screen {
+    @apply w-full h-full min-h-screen flex flex-col;
+  }
+
+  .screen-header {
+      @apply p-4 bg-black/80 text-white flex justify-between items-center min-h-[80px] flex-shrink-0;
+      padding-top: env(safe-area-inset-top, 20px);
+      padding-left: calc(1rem + env(safe-area-inset-left));
+      padding-right: calc(1rem + env(safe-area-inset-right));
+  }
+
+  .screen-content {
+      @apply flex-1 overflow-y-auto overflow-x-hidden p-4;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .btn-game {
+    @apply h-24 text-xl font-bold;
+  }
+
+  .menu-overlay {
+    @apply absolute inset-0 flex flex-col p-4;
+    padding-top: calc(1rem + env(safe-area-inset-top));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    padding-left: calc(1rem + env(safe-area-inset-left));
+    padding-right: calc(1rem + env(safe-area-inset-right));
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-spinner {
+  width: 80px;
+  height: 80px;
+  border: 8px solid rgba(255, 255, 255, 0.3);
+  border-top-color: hsl(var(--primary));
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   FC DESIGN SYSTEM v2 (EA SPORTS FC Mobile-inspired) — 2026-11-22
+   Tmavě tyrkysové pozadí se zářícími diagonálami, panely s tenkým světlým
+   okrajem, zeleno-tyrkysová tlačítka. Italika jen pro velké nadpisy (.fc-title).
+   Používá src/components/fc-ui.tsx + sdílené .screen/.game-container.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --fc-green: #00ff85;
+  --fc-cyan: #19d9d0;
+  --fc-blue: #1a8cff;
+  --fc-gold: #ffc83d;
+  --fc-bg-0: #03090d;
+  --fc-line: rgba(70, 230, 205, 0.30);
+  --fc-panel-bg: linear-gradient(160deg, rgba(10, 48, 54, 0.86) 0%, rgba(6, 22, 30, 0.93) 100%);
+}
+@layer components {
+  .fc-font { font-family: var(--font-inter), 'Inter', system-ui, sans-serif; }
+  /* velký kurzívní nadpis (jen hero texty, čísla, názvy módů) */
+  .fc-title {
+    font-family: var(--font-fc), 'Arial Narrow', 'Inter', sans-serif;
+    font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
+  }
+  /* nadpis obrazovky / sekce (rovný, tučný — jako v menu FC Mobile) */
+  .fc-head {
+    font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  /* pozadí: tmavý tyrkys + zářící diagonální pruhy */
+  .fc-bg {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 15% 0%, rgba(25, 217, 208, 0.10), transparent 55%),
+      radial-gradient(ellipse at 90% 100%, rgba(0, 255, 133, 0.12), transparent 55%),
+      linear-gradient(155deg, #04101a 0%, #062a30 52%, #03090d 100%);
+  }
+  .fc-bg::before, .fc-bg::after {
+    content: ''; position: absolute; left: -25%; width: 150%; transform: rotate(-22deg);
+  }
+  .fc-bg::before {
+    top: 64%; height: 3.6rem;
+    background: linear-gradient(90deg, transparent 0%, rgba(0,255,133,0.00) 15%, rgba(0,255,133,0.55) 45%, rgba(26,140,255,0.55) 75%, transparent 100%);
+    filter: blur(1.5px); opacity: .55;
+  }
+  .fc-bg::after {
+    top: 76%; height: 1.2rem;
+    background: linear-gradient(90deg, transparent, rgba(26,140,255,0.65), rgba(0,255,133,0.35), transparent);
+    opacity: .5;
+  }
+  /* panel */
+  .fc-panel {
+    position: relative; background: var(--fc-panel-bg); border: 1px solid var(--fc-line);
+    border-radius: 0.6rem; box-shadow: 0 0 22px rgba(0, 255, 170, 0.05), inset 0 0 0 1px rgba(255,255,255,0.02);
+    backdrop-filter: blur(8px);
+  }
+  .fc-panel-accent { border-left: 0.28rem solid var(--fc-green); }
+  /* tlačítka */
+  .fc-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+    min-height: 3.2rem; padding: 0 2.2rem; cursor: pointer; user-select: none; border-radius: 0.55rem;
+    font-family: var(--font-inter), 'Inter', system-ui, sans-serif; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .05em; font-size: 1.05rem;
+    transition: filter .15s, transform .15s, box-shadow .15s;
+  }
+  .fc-btn:active { transform: scale(.97); }
+  .fc-btn[disabled] { opacity: .4; pointer-events: none; }
+  .fc-btn-primary { color: #03170f; background: linear-gradient(90deg, var(--fc-green) 0%, #00e6b8 55%, var(--fc-cyan) 100%); box-shadow: 0 0 20px rgba(0,255,133,0.25); }
+  .fc-btn-primary:hover { filter: brightness(1.1); }
+  .fc-btn-ghost { color: #fff; background: rgba(8, 36, 60, 0.75); border: 1px solid rgba(26,140,255,0.55); }
+  .fc-btn-ghost:hover { background: rgba(14, 54, 90, 0.85); }
+  .fc-btn-gold { color: #1a1200; background: linear-gradient(90deg, #ffd864, #ff9d2e); }
+  .fc-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .9rem; font-weight: 800; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; border-radius: 999px; }
+  .fc-glow-green { text-shadow: 0 0 18px rgba(0,255,133,0.55); }
+  @keyframes fcSlideIn { from { opacity: 0; transform: translateX(-22px); } to { opacity: 1; transform: none; } }
+  .fc-enter { animation: fcSlideIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes fcShine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
+  .fc-shine { overflow: hidden; }
+  .fc-shine::after { content:''; position:absolute; inset:0; width:35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.30), transparent); animation: fcShine 3.4s ease-in-out infinite; pointer-events: none; }
+}
+
+/* ── Sdílené obrazovky (.screen-header, .game-container) → FC vzhled ── */
+.game-container {
+  background-image:
+    radial-gradient(ellipse at 15% 0%, rgba(25, 217, 208, 0.10), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(0, 255, 133, 0.10), transparent 55%),
+    linear-gradient(155deg, #04101a 0%, #062a30 52%, #03090d 100%) !important;
+  background-size: auto !important;
+}
+.screen-header { background: linear-gradient(180deg, rgba(3, 9, 13, 0.92), rgba(3, 9, 13, 0)) !important; }
+.screen-header h1, .screen-header h2 {
+  font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
+  text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700;
+}
+
+/* v3 (2026-11-23): legacy screens (WC, quests, training, situations…) → FC Mobile look without touching each file */
+.screen-header h1, .screen-header h2 {
+  font-family: var(--font-fc, 'Barlow Condensed'), 'Inter', system-ui, sans-serif;
+  font-style: italic; font-weight: 800; font-size: 1.9rem; letter-spacing: .02em; line-height: 1;
+}
+.screen-header button[data-tutorial-id="back-button"], .screen-header > button:last-child {
+  background: rgba(255,255,255,.1) !important; color:#fff !important; border:1px solid rgba(255,255,255,.18) !important;
+  border-radius: 999px !important; font-weight: 800; text-transform: uppercase; letter-spacing:.08em;
+}
+.screen-content.bg-muted\/40 { background: transparent !important; color: #fff; }
+.screen-content.bg-muted\/40 .text-muted-foreground { color: rgba(255,255,255,.6) !important; }
+
+/* 2026-11-23: FC Mobile styling for all dialogs (My Team cards/tactics/roles, etc.) */
+[role="dialog"] {
+  background: var(--fc-panel-bg) !important;
+  border: 1px solid var(--fc-line) !important;
+  border-radius: 6px !important;
+  color: #fff !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,.6) !important;
+}
+[role="dialog"] h2, [role="dialog"] [class*="DialogTitle"] {
+  font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .04em; color: #fff;
+}
+[role="dialog"] .text-muted-foreground { color: rgba(255,255,255,.65) !important; }
+[role="dialog"] button[class*="rounded"] { border-radius: 4px; }
+
+/* ===== FC Mobile skin for minigame sub-screens (.fc-skin) ===== */
+.fc-skin{ background:linear-gradient(160deg,#04141c 0%,#0a2a36 55%,#0b1a3a 100%) !important; color:#fff; }
+.fc-skin .screen-content{ background:transparent !important; }
+.fc-skin .screen-header{ background:transparent !important; border:0 !important; color:#fff; }
+.fc-skin .screen-header h2{ font-family:'Barlow Condensed','Teko',sans-serif; font-style:italic; font-weight:800; text-transform:uppercase; letter-spacing:.2vh; font-size:4.2vh; }
+.fc-skin .border.rounded-lg, .fc-skin [class*="rounded-xl"].border{ background:rgba(0,0,0,.5) !important; border:1px solid rgba(255,255,255,.15) !important; border-radius:0 !important; color:#fff; box-shadow:none !important; }
+.fc-skin .text-muted-foreground{ color:rgba(255,255,255,.6) !important; }
+.fc-skin .bg-muted{ background:rgba(0,0,0,.45) !important; border-radius:0 !important; }
+.fc-skin .btn-game{ background:#19e08a !important; color:#04281a !important; border-radius:0 !important; font-family:'Barlow Condensed','Teko',sans-serif; font-weight:800; font-size:2.6vh; text-transform:uppercase; clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%); }
+.fc-skin button[class*="secondary"]{ background:rgba(255,255,255,.12) !important; color:#fff !important; border-radius:0 !important; }
