@@ -201,13 +201,20 @@ export default function Home() {
           }
       }
 
+      // Kluby: kolekce `clubs` (jeden malý dokument na klub) + starší záznamy z game/config
+      let legacyClubs: Record<string, any> = {}; let collClubs: Record<string, any> = {};
+      const pushClubs = () => setClubs({ ...legacyClubs, ...collClubs } as any);
+      const unsubscribeClubs = onSnapshot(collection(firestore, 'clubs'),
+        (snap) => { const m: Record<string, any> = {}; snap.forEach(d => { m[d.id] = { ...(d.data() as any), id: d.id }; }); collClubs = m; pushClubs(); },
+        (err) => { console.warn('clubs listener:', err); });
+
       // Listener for the main game config (everything EXCEPT cards)
       const configDocRef = doc(firestore, 'game', 'config');
     const unsubscribeConfig = onSnapshot(configDocRef, 
         (docSnap) => {
             if (docSnap.exists()) {
                  const configData = docSnap.data() as Omit<GameConfig, 'cards'>;
-                 setClubs((configData as any).clubs);
+                 legacyClubs = (configData as any).clubs || {}; pushClubs();
                  setEditionNames((configData as any).editionNames);
                  setGameConfig(prevConfig => ({
                     ...(prevConfig || getDefaultGameConfig()),
@@ -385,6 +392,7 @@ export default function Home() {
           unsubscribeConfig();
           unsubscribeCards();
           unsubscribeTemplates();
+          unsubscribeClubs();
           if (unsubscribePlayer) {
               unsubscribePlayer();
           }

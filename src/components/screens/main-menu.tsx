@@ -157,7 +157,12 @@ export default function MainMenuScreen({
   try { rtdb = useDatabase(); } catch { rtdb = null; }
   let fs: ReturnType<typeof useFirestore> | null = null;
   try { fs = useFirestore(); } catch { fs = null; }
-  const grant = async (c: number, ids: string[], extra?: { power?: number; rankPoints?: number }) => {
+  /** uloží drobná data hráče (advent, výprava…) do Firestore */
+  const saveMeta = async (patch: Record<string, any>) => {
+    // jen Firestore (lokální kopii drží localStorage) — nepřepisujeme playerData, aby se neztratila souběžná odměna z grant()
+    if (fs) { try { await setDoc(doc(fs, 'users', user.id), patch, { merge: true }); } catch { /* offline */ } }
+  };
+  const grant = async (c: number, ids: string[], extra?: { power?: number; rankPoints?: number; signingPoints?: number }) => {
     // „xp“ Síla: z každé odměny trochu (coiny/200, max 25) + případný bonus; rank-up body jen vzácně (extra.rankPoints)
     const gain = Math.min(25, Math.ceil(Math.max(0, c) / 200)) + (extra?.power || 0);
     const power = playerData.power || 0;
@@ -165,11 +170,12 @@ export default function MainMenuScreen({
     const cardPower: Record<string, number> = { ...(playerData.cardPower || {}) };
     [...((playerData.squad as any[]) || []), ...(((playerData as any).bench as any[]) || [])].filter(Boolean).forEach((id: string) => { cardPower[id] = (cardPower[id] ?? power) + gain; });
     const rankPoints = (playerData.rankPoints || 0) + (extra?.rankPoints || 0);
-    const next = { ...playerData, coins: (playerData.coins || 0) + c, ownedCards: [...(playerData.ownedCards || []), ...ids], power, cardPower, rankPoints };
+    const signingPoints = ((playerData as any).signingPoints || 0) + (extra?.signingPoints || 0);
+    const next = { ...playerData, coins: (playerData.coins || 0) + c, ownedCards: [...(playerData.ownedCards || []), ...ids], power, cardPower, rankPoints, signingPoints } as any;
     setPlayerData?.(next);
-    if (fs) { try { await setDoc(doc(fs, 'users', user.id), { coins: next.coins, ownedCards: next.ownedCards, power, cardPower, rankPoints }, { merge: true }); } catch { /* offline */ } }
+    if (fs) { try { await setDoc(doc(fs, 'users', user.id), { coins: next.coins, ownedCards: next.ownedCards, power, cardPower, rankPoints, signingPoints }, { merge: true }); } catch { /* offline */ } }
   };
-  const awardCoins = (n: number, extra?: { power?: number; rankPoints?: number }) => grant(n, [], extra);
+  const awardCoins = (n: number, extra?: { power?: number; rankPoints?: number; signingPoints?: number }) => grant(n, [], extra);
   // Barva štítku podle OVR (nejvyšší realistické OVR v naší hře ≈ 24–25)
   const ovrTier = squadOvr >= 23 ? { bg: 'linear-gradient(160deg,#b06cff,#2a0a5a)', fg: '#fff' }
     : squadOvr >= 20 ? { bg: 'linear-gradient(160deg,#19f0c0,#0a6a5a)', fg: '#031a14' }
@@ -493,12 +499,12 @@ export default function MainMenuScreen({
 
         {/* PLAY hub */}
         {passOpen && <StarPass cards={Object.values(gameConfig.cards || {})} ownedCards={playerData.ownedCards || []} onClose={() => setPassOpen(false)} onGrant={grant} onPackShow={(ids, title) => setPackShow({ ids, title })} />}
-        {advOpen && <AdventCalendar onClose={() => setAdvOpen(false)} onGrant={(c) => grant(c, [])} cards={gameConfig.cards} onPack={(ids, title) => { grant(0, ids); setPackShow({ ids, title }); }} />}
-        {winterOpen && <WinterChronicle onClose={() => setWinterOpen(false)} onGrant={(c) => grant(c, [])} cards={gameConfig.cards} onReward={(c, ids, extra, title) => { grant(c, ids, extra); if (ids.length) setPackShow({ ids, title: title || 'PACK' }); }} />}
+        {advOpen && <AdventCalendar onClose={() => setAdvOpen(false)} onGrant={(c) => grant(c, [])} cards={gameConfig.cards} saved={(playerData as any).adventOpened?.[String(new Date().getFullYear())]} onSave={(o) => saveMeta({ adventOpened: { ...((playerData as any).adventOpened || {}), [String(new Date().getFullYear())]: o } })} onPack={(ids, title) => { grant(0, ids); setPackShow({ ids, title }); }} />}
+        {winterOpen && <WinterChronicle saved={(playerData as any).winterExp} onSave={(e) => saveMeta({ winterExp: e })} onClose={() => setWinterOpen(false)} onGo={(sc) => { setWinterOpen(false); go(sc as any); }} playerData={playerData} gameConfig={gameConfig} playerName={(user as any).displayName} squadOvr={squadOvr} startMatch={setMatch3DState ? (config, onComplete) => setMatch3DState({ config, onComplete }) : undefined} ownedCards={((playerData as any).ownedCards || []) as string[]} coins={(playerData as any).coins || 0} onGrant={(c) => grant(c, [])} cards={gameConfig.cards} onReward={(c, ids, extra, title) => { grant(c, ids, extra); if (ids.length) setPackShow({ ids, title: title || 'PACK' }); }} />}
         {gbOpen && <GoldenBootEvent onClose={() => setGbOpen(false)} onGrant={(c) => grant(c, [])} onTournaments={() => { setGbOpen(false); go('tournaments'); }} />}
         {goldenOpen && <SeasonJourney onClose={() => setGoldenOpen(false)} onGrant={(c) => grant(c, [])} />}
         {dailyOpen && <DailyLogin onClose={() => setDailyOpen(false)} onGrant={(c) => grant(c, [])} />}
-        {evHub && (evHub.id === 'builtin-rising' || (evHub as any).template === 'scout') && <RisingStarsHub event={evHub} coins={playerData.coins} cards={Object.values(gameConfig.cards || {})} ownedCards={playerData.ownedCards || []} onGrant={grant} onClose={() => setEvHub(null)} onGo={(sc) => { setEvHub(null); go(sc); }} />}
+        {evHub && (evHub.id === 'builtin-rising' || (evHub as any).template === 'scout') && <RisingStarsHub event={evHub} coins={playerData.coins} signingPoints={(playerData as any).signingPoints || 0} cards={Object.values(gameConfig.cards || {})} ownedCards={playerData.ownedCards || []} onGrant={grant} onClose={() => setEvHub(null)} onGo={(sc) => { setEvHub(null); go(sc); }} />}
         {evHub && evHub.id !== 'builtin-rising' && (evHub as any).template !== 'scout' && <LiveEventHub event={evHub} coins={playerData.coins} onCoins={awardCoins} playerData={playerData} gameConfig={gameConfig} playerName={(user as any).displayName} startMatch={setMatch3DState ? (config, onComplete) => setMatch3DState({ config, onComplete }) : undefined} onClose={() => setEvHub(null)} onGo={(sc) => { setEvHub(null); go(sc); }} />}
         {challengeOpen && <ChallengeModeScreen user={user as any} playerData={playerData} gameConfig={gameConfig} setPlayerData={setPlayerData} startMatch={setMatch3DState ? (config, onComplete) => setMatch3DState({ config, onComplete }) : undefined} squadOvr={squadOvr} playerName={(user as any).displayName} onClose={() => setChallengeOpen(false)} />}
         {playersOpen && <PlayersScreen playerData={playerData} gameConfig={gameConfig} user={user as any} setPlayerData={setPlayerData} onClose={() => setPlayersOpen(false)} onStore={() => { setPlayersOpen(false); setClubHub(false); go('shop'); }} onMyTeam={() => setMyTeam(true)} />}

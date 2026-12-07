@@ -8,6 +8,8 @@ import { resolveTemplate, useCustomTemplates } from '@/lib/card-templates';
 import { useClubs } from '@/lib/clubs';
 import { STAT_KEYS, STAT_LABEL, statLabelOf, STAT_CAP, MAX_TRAINING_LEVEL, MAX_RANK, getCardStats, applyProgress, skillStarsOf, weakFootOf, footStarsOf, footOf, RANK_POINT_COSTS, type CardProgress } from '@/lib/card-model';
 import { cn } from '@/lib/utils';
+import RankUpScreen from '@/components/rank-up-screen';
+import { resolveCard } from '@/match3d/buildTeams';
 
 const RANK_COLORS = ['#7d8794', '#1fbf5a', '#2f7bff', '#a24bff', '#ff8a1f', '#ffd23d'];
 const COUNTRY: Record<string, string> = { cz: 'Česko', sk: 'Slovensko', de: 'Německo', fr: 'Francie', gb: 'Anglie', es: 'Španělsko', it: 'Itálie', pt: 'Portugalsko', br: 'Brazílie', ar: 'Argentina', nl: 'Nizozemsko', pl: 'Polsko', hr: 'Chorvatsko', no: 'Norsko', be: 'Belgie', at: 'Rakousko', us: 'USA' };
@@ -47,12 +49,14 @@ interface Props {
   trainingActive?: boolean;
   onTrain: () => void;
   onRankUp: () => void;
+  improved?: { attack: number; defense: number; score: number };
   onClose: () => void;
 }
 
 /** Detail hráče ve stylu FC Mobile: Summary (karta, OVR + staty, trénink, rank up) a Attributes. */
-export default function PlayerDetail({ card, progress, rankPoints, trainingActive, onTrain, onRankUp, onClose }: Props) {
+export default function PlayerDetail({ card, progress, rankPoints, trainingActive, onTrain, onRankUp, improved, onClose }: Props) {
   const [tab, setTab] = useState<'summary' | 'attributes' | 'traits'>('summary');
+  const [showRank, setShowRank] = useState(false);
   const clubs = useClubs();
   const modern = !!(card.stats || card.templateId);
   const customTpls = useCustomTemplates();
@@ -70,6 +74,8 @@ export default function PlayerDetail({ card, progress, rankPoints, trainingActiv
     ['Pozice', card.position || '—'], ['Národnost', (card.nationality || '—').toUpperCase()],
     ['Nejsilnější stat', statLabelOf([...STAT_KEYS].sort((a, b) => stats[b] - stats[a])[0], card)],
   ];
+  const trainDelta = modern ? Math.round((STAT_KEYS.reduce((a, k) => a + applyProgress(getCardStats(card as any), progress ? { ...progress, rank: 0 } : progress)[k] - getCardStats(card as any)[k], 0) / 7) * 0.6) : 0;
+  const ovrNow = Math.round(resolveCard(card.id, { [card.id]: card }, improved, progress)?.overall ?? card.overall);
   const stamina = Math.max(0.5, Math.round((stats.stamina / STAT_CAP) * 10) / 2);
   const rCost = RANK_POINT_COSTS[Math.min(rank, RANK_POINT_COSTS.length - 1)];
   const canTrain = modern && (trainingActive || level < MAX_TRAINING_LEVEL);
@@ -97,7 +103,7 @@ export default function PlayerDetail({ card, progress, rankPoints, trainingActiv
       <div className="flex min-h-0 flex-1 gap-[3vw] px-[3vw] pb-[1vh] pt-[1vh]">
         {/* levý sloupec: karta + pozice, výdrž, skill moves */}
         <div className="flex w-[30vw] shrink-0 flex-col pt-[3vh]">
-          <div className="mx-auto w-[34vh]"><FcCard card={{ ...card, imageUrl: card.photoUrl || card.imageUrl }} variant="mini" level={modern ? level : undefined} rank={rank} /></div>
+          <div className="mx-auto w-[34vh]"><FcCard card={{ ...card, overall: ovrNow, rankApplied: true, imageUrl: card.photoUrl || card.imageUrl } as any} variant="mini" level={modern ? level : undefined} rank={rank} /></div>
           <div className="mt-[1.8vh] space-y-[1.2vh] text-[2.8vh]">
             <div className="flex justify-between border-b border-white/15 pb-[0.8vh]"><span>Pozice</span><span className="fc-head text-[#2cff8a]">{card.position || (card.isGoalkeeper ? 'GK' : '—')}</span></div>
             <div className="flex justify-between border-b border-white/15 pb-[0.8vh]"><span>Výdrž</span><Stars value={stamina} /></div>
@@ -109,7 +115,7 @@ export default function PlayerDetail({ card, progress, rankPoints, trainingActiv
         <div className="flex min-w-0 flex-1 flex-col gap-[1.4vh]">
           {tab === 'summary' ? (<>
             <div className="flex items-center rounded-xl border-2 border-[#7a4aff]/60 bg-[#060b1c]/90 px-[2vw] py-[1.4vh]">
-              <div className="mr-[2vw] border-r border-white/15 pr-[2vw] text-center"><div className="text-[2.2vh]">OVR</div><div className="fc-title text-[8vh] leading-none">{Math.round(card.overall + (modern ? Math.round(STAT_KEYS.reduce((a, k) => a + stats[k] - getCardStats(card as any)[k], 0) / 7) * 0.6 : 0))}</div></div>
+              <div className="mr-[2vw] border-r border-white/15 pr-[2vw] text-center"><div className="text-[2.2vh]">OVR</div><div className="fc-title text-[8vh] leading-none">{ovrNow}</div></div>
               <div className="grid flex-1 grid-cols-7 text-center">
                 {STAT_KEYS.map(k => (<div key={k}><div className="fc-title text-[5.4vh] leading-none" style={{ color: statColor(stats[k]) }}>{Math.round(stats[k])}</div><div className="mt-[0.6vh] text-[1.55vh] uppercase text-white/85">{statLabelOf(k, card)}</div></div>))}
               </div>
@@ -123,16 +129,8 @@ export default function PlayerDetail({ card, progress, rankPoints, trainingActiv
               </div>
               <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0a0f1a]/85 p-[1.6vh]">
                 <div className="flex-1"><div className="text-[2.2vh]">Rank Up</div>
-                  <div className="mt-[1.2vh]"><RankPips t={tpl} rank={rank} max={MAX_RANK} size={26} /></div>
-                  {modern && rank < MAX_RANK && <div className="mt-[0.8vh] text-[1.6vh] text-white/55">{`${rCost} rank-up bodů · máš ${rankPoints}`}</div>}</div>
-                <button className={btn} disabled={!canRank} onClick={onRankUp}>RANK UP</button>
-              </div>
-            </div>
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-[1.4vw]">
-                            <div className="min-h-0 overflow-y-auto rounded-xl bg-[#0a0f1a]/85 p-[1.6vh]"><div className="flex items-center justify-between text-[2.4vh]"><span>Skills</span><span className="text-[1.9vh] text-white/55">Skill moves <Stars value={skill} /></span></div>
-                <div className="mt-[1vh] grid grid-cols-2 gap-x-[2vw] gap-y-[0.6vh] text-[2vh]">
-                  {SKILL_LIST.flatMap((names, i) => (i + 1 <= skill ? names.map(n => <div key={n} className="flex items-center justify-between border-b border-white/10 py-[0.4vh]"><span>{n}</span><span className="text-[1.6vh] text-[#ffb400]">{'★'.repeat(i + 1)}</span></div>) : []))}
-                </div></div>
+                  <div className="mt-[1.2vh]"><RankPips t={tpl} rank={rank} max={MAX_RANK} size={26} /></div></div>
+                <div className="flex flex-col gap-[0.8vh]"><button className={btn} disabled={!modern || rank >= MAX_RANK} onClick={() => setShowRank(true)}>RANK UP</button></div></div>
             </div>
             {!modern && <div className="text-[1.8vh] text-[#ffb400]">Karta je ještě ve starém formátu — trénink a rank up budou dostupné po převodu.</div>}
           </>) : tab === 'traits' ? (
@@ -157,6 +155,7 @@ export default function PlayerDetail({ card, progress, rankPoints, trainingActiv
           <button key={k} onClick={() => setTab(k)} className={cn('flex-1 py-[1.6vh] fc-head text-[2.6vh] tracking-wide', tab === k ? 'bg-white/10 text-white' : 'text-white/55')}>{l}</button>))}
 
       </div>
+      {showRank && <RankUpScreen card={card} ovr={ovrNow} progress={progress} rankPoints={rankPoints} onRankUp={onRankUp} onClose={() => setShowRank(false)} />}
     </div>
   );
 }

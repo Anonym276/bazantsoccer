@@ -59,7 +59,13 @@ export function resolveCard(
     // Nová karta s detailními staty: OVR/ATK/DEF se dopočítají ze statů (+ trénink/rank). Stará karta zůstává beze změny.
     if (base.stats) {
       const st = applyProgress(getCardStats(base as any), progress);
+      // OVR: trénink se promítne přes staty, každý rank up = přesně +1 OVR (staty rank zvedá jen vizuálně)
+      const stNoRank = applyProgress(getCardStats(base as any), progress ? { ...progress, rank: 0 } : progress);
+      const rk = Math.max(0, Math.min(5, progress?.rank || 0));
       const cat = posCategory(base.position, base.isGoalkeeper);
+      const baseOvr = base.ovrLocked
+        ? clampOvr(base.overall + Math.round((STAT_KEYS.reduce((acc, k) => acc + (stNoRank[k] - getCardStats(base as any)[k]), 0) / STAT_KEYS.length) * STAT_TO_OVR))
+        : deriveOverall(stNoRank, cat);
       return {
         ...base,
         id: base.id || cardId,
@@ -67,8 +73,9 @@ export function resolveCard(
         stats: st,
         attack: deriveAttack(st) + safeStat(imp.attack, 0),
         defense: deriveDefense(st) + safeStat(imp.defense, 0),
-        overall: (base.ovrLocked ? clampOvr(base.overall + Math.round((STAT_KEYS.reduce((acc, k) => acc + (st[k] - getCardStats(base as any)[k]), 0) / STAT_KEYS.length) * STAT_TO_OVR)) : deriveOverall(st, cat)) + safeStat(imp.score, 0),
-      };
+        overall: clampOvr(baseOvr + rk) + safeStat(imp.score, 0),
+        rankApplied: true,
+      } as any;
     }
     return {
       ...base,

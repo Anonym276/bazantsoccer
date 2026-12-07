@@ -324,7 +324,7 @@ export default function AdminScreen({ gameConfig: initialGameConfig, setCurrentS
 
 function DailyRewardsPanel({ localConfig, firestore, setIsLoading }: { localConfig: GameConfig, firestore: Firestore | null, setIsLoading: (loading: boolean) => void }) {
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-    const [rewardType, setRewardType] = useState<'coins' | 'card' | 'pack' | 'power' | 'rankPoints'>('coins');
+    const [rewardType, setRewardType] = useState<'coins' | 'card' | 'pack' | 'power' | 'rankPoints' | 'signingPoints'>('coins');
     const [coinsAmount, setCoinsAmount] = useState(100);
     const [cardId, setCardId] = useState('');
     const [packType, setPackType] = useState('gold');
@@ -718,7 +718,7 @@ function SituationsPanel({ localConfig, onSave, setIsLoading }: { localConfig: G
     const [totalLevels, setTotalLevels] = useState(localConfig.totalSituationLevels || 500);
 
     const [rewardLevel, setRewardLevel] = useState<number>(10);
-    const [rewardType, setRewardType] = useState<'coins' | 'card' | 'pack' | 'power' | 'rankPoints'>('coins');
+    const [rewardType, setRewardType] = useState<'coins' | 'card' | 'pack' | 'power' | 'rankPoints' | 'signingPoints'>('coins');
     const [rewardAmount, setRewardAmount] = useState<number>(100);
     const [rewardCardId, setRewardCardId] = useState<string>('');
     const [rewardPackType, setRewardPackType] = useState<string>('gold');
@@ -774,7 +774,7 @@ function SituationsPanel({ localConfig, onSave, setIsLoading }: { localConfig: G
         }
 
         const reward: any = { type: rewardType };
-        if (rewardType === 'coins' || rewardType === 'power' || rewardType === 'rankPoints') reward.amount = rewardAmount;
+        if (rewardType === 'coins' || rewardType === 'power' || rewardType === 'rankPoints' || rewardType === 'signingPoints') reward.amount = rewardAmount;
         if (rewardType === 'card') reward.cardId = rewardCardId;
         if (rewardType === 'pack') reward.packType = rewardPackType;
 
@@ -840,12 +840,13 @@ function SituationsPanel({ localConfig, onSave, setIsLoading }: { localConfig: G
                                         <SelectItem value="coins">Coiny</SelectItem>
                                         <SelectItem value="power">Síla (trénink)</SelectItem>
                                         <SelectItem value="rankPoints">Rank-up body</SelectItem>
+                                        <SelectItem value="signingPoints">Signing Points</SelectItem>
                                         <SelectItem value="card">Karta</SelectItem>
                                         <SelectItem value="pack">Balíček</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
-                            {(rewardType === 'coins' || (rewardType as string) === 'power' || (rewardType as string) === 'rankPoints') && (
+                            {(rewardType === 'coins' || (rewardType as string) === 'power' || (rewardType as string) === 'rankPoints' || (rewardType as string) === 'signingPoints') && (
                                 <div className="space-y-2">
                                     <Label>Počet</Label>
                                     <Input type="number" value={rewardAmount} onChange={e => setRewardAmount(Number(e.target.value))} />

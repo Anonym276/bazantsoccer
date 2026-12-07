@@ -1,0 +1,12 @@
+Pack-opening audio — all CC0 / public domain, from OpenGameArt.org (trimmed + loudness-normalised):
+- tension.mp3: "Tension Theme" by Umplix (opengameart.org/content/tension-theme)
+- komiku.mp3: "Tension" by Komiku / Loyalty Freak Music (opengameart.org/content/tension)
+- snow.mp3: "Snow Theme" (opengameart.org/content/snow-theme)
+- wintery.mp3: "Wintery Loop" (opengameart.org/content/wintery-loop)
+- boom.mp3: "Muffled Distant Explosion" by NenadSimic (opengameart.org/content/muffled-distant-explosion)
+- fanfare.mp3: "Victory Fanfare Short" by cynicmusic (opengameart.org/content/victory-fanfare-short)
+- victory.mp3: "Victory" by Umplix (opengameart.org/content/victory-4)
+- magic1/2.mp3: "Magic Spell SFX" by JaggedStone (opengameart.org/content/magic-spell-sfx)
+- harp.mp3: "Magic Words + Healing Sound Effect" by Spring Spring (opengameart.org/content/magic-words-healing-sound-effect)
+- win.mp3: "Win sound effect" by Listener (opengameart.org/content/win-sound-effect)
+- bell.mp3: "Pleasing bell sound effect" by Spring Spring (opengameart.org/content/pleasing-bell-sound-effect)

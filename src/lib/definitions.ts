@@ -362,8 +362,14 @@ export interface PlayerData {
   ownedSkills?: string[];
   skillSlots?: Partial<Record<'up' | 'down' | 'left' | 'right', string>>;
   rankPoints?: number;
+  /** Signing Points — měna pro nákup/prodej hráčů na trhu */
+  signingPoints?: number;
   /** počty nákupů v obchodě (pro limity) */
   shopPurchases?: Record<string, { count: number; since: number }>;
+  /** otevřená advent dvířka podle roku */
+  adventOpened?: Record<string, number[]>;
+  /** postup Ledové výpravy (Winter Chronicle) */
+  winterExp?: any;
   /** Probíhající tréninky karet (klíč = cardId); karta je po dobu tréninku mimo sestavu. */
   cardTrainings?: Record<string, import('./card-training').CardTraining>;
   tournaments: Record<string, PlayerTournamentData>;
@@ -557,7 +563,7 @@ export interface GameSettings {
 export interface GiftCode {
   code: string;
   reward: {
-    type: 'coins' | 'card' | 'power' | 'rankPoints' | 'bundle';
+    type: 'coins' | 'card' | 'power' | 'rankPoints' | 'signingPoints' | 'bundle';
     amount?: number;
     cardId?: string;
     bundle?: import('./rewards').RewardBundle;
@@ -615,7 +621,7 @@ export interface Quest {
   maxLevel: number;
   condition: string;
   reward: {
-    type: 'coins' | 'card' | 'power' | 'rankPoints';
+    type: 'coins' | 'card' | 'power' | 'rankPoints' | 'signingPoints';
     amount?: number;
     cardId?: string;
   };

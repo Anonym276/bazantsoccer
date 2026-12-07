@@ -1,4 +1,5 @@
 "use client";
+import { SpIcon } from "@/components/sp-icon";
 import { useMemo, useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
@@ -29,7 +30,7 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
   const [sort, setSort] = useState<Sort>("best");
   const [sel, setSel] = useState<Card | null>(null);
   const [msg, setMsg] = useState("");
-  const coins = playerData.coins || 0;
+  const coins = (playerData as any).signingPoints || 0; // měna trhu = Signing Points
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2200); };
 
@@ -74,8 +75,8 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
 
   const buy = async (c: Card) => {
     const p = priceOf(c);
-    if (coins < p) { flash("Nemáš dost coinů"); return; }
-    await save({ coins: coins - p, ownedCards: [...(playerData.ownedCards || []), c.id] });
+    if (coins < p) { flash("Nemáš dost Signing Points"); return; }
+    await save({ signingPoints: coins - p, ownedCards: [...(playerData.ownedCards || []), c.id] });
     flash(`Koupeno: ${c.name}`);
   };
   const sell = async (c: Card) => {
@@ -83,8 +84,8 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
     const gain = Math.floor(priceOf(c) * SELL_RATE);
     const o = [...(playerData.ownedCards || [])];
     const ix = o.indexOf(c.id); if (ix >= 0) o.splice(ix, 1);
-    await save({ coins: coins + gain, ownedCards: o });
-    flash(`Prodáno za ${gain.toLocaleString()} 🪙`);
+    await save({ signingPoints: coins + gain, ownedCards: o });
+    flash(`Prodáno za ${gain.toLocaleString()} SP`);
     if (sellFree(c.id) <= 1) setSel(null);
   };
 
@@ -98,7 +99,7 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
         <div className="fc-title text-[4.6vh] text-white">MARKET</div>
         <button onClick={() => { setTab("buy"); setSel(null); }} className={chip(tab === "buy") + " ml-3"}>BUY</button>
         <button onClick={() => { setTab("sell"); setSel(null); }} className={chip(tab === "sell")}>SELL</button>
-        <div className="ml-auto pr-4 text-[#ffe27a] fc-head text-[2.6vh]">{coins.toLocaleString()} 🪙</div>
+        <div className="ml-auto pr-4 text-[#ffe27a] fc-head text-[2.6vh]"><span className="inline-flex items-center gap-2">{coins.toLocaleString()} <SpIcon className="w-[3.4vh] h-[3.4vh]" /></span></div>
       </div>
       {msg && <div className="absolute z-10 left-1/2 top-[10vh] -translate-x-1/2 px-5 py-2 rounded-full bg-[#19e08a] text-black fc-head text-[3vh]">{msg}</div>}
 
@@ -131,7 +132,7 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
               <div className="w-full aspect-[3/4]">
                 {isModern(c) ? <FcCard card={c as any} variant="mini" animated={false} /> : <img src={c.imageUrl} alt="" className="w-full h-full object-contain" />}
               </div>
-              <div className="text-center fc-head text-[1.9vh] text-[#ffe27a]">{(tab === "sell" ? Math.floor(priceOf(c) * SELL_RATE) : priceOf(c)).toLocaleString()} 🪙</div>
+              <div className="text-center fc-head text-[1.9vh] text-[#ffe27a]">{(tab === "sell" ? Math.floor(priceOf(c) * SELL_RATE) : priceOf(c)).toLocaleString()} SP</div>
               {owned(c.id) > 0 && <div className="absolute top-1 right-1 bg-black/70 text-white text-[1.5vh] px-1 rounded">×{owned(c.id)}</div>}
             </button>
           ))}
@@ -145,9 +146,9 @@ export function MarketScreen({ user, playerData, gameConfig, setPlayerData, onCl
               <div className="text-white fc-head text-[2.4vh] leading-tight">{sel.name}</div>
               <div className="text-white/70 text-[1.8vh]">OVR {sel.overall} · {editionLabel((sel.edition as string) || "basic")}{(sel as any).position ? ` · ${(sel as any).position}` : ""}</div>
               {tab === "buy" ? (
-                <button onClick={() => buy(sel)} className={"h-[7vh] fc-head text-[2.8vh] " + (coins >= priceOf(sel) ? "bg-[#19e08a] text-black" : "bg-white/10 text-white/50")}>BUY · {priceOf(sel).toLocaleString()} 🪙</button>
+                <button onClick={() => buy(sel)} className={"h-[7vh] fc-head text-[2.8vh] " + (coins >= priceOf(sel) ? "bg-[#19e08a] text-black" : "bg-white/10 text-white/50")}>BUY · {priceOf(sel).toLocaleString()} SP</button>
               ) : (
-                <button onClick={() => sell(sel)} className="h-[7vh] fc-head text-[2.8vh] bg-[#ffb02e] text-black">SELL · {Math.floor(priceOf(sel) * SELL_RATE).toLocaleString()} 🪙</button>
+                <button onClick={() => sell(sel)} className="h-[7vh] fc-head text-[2.8vh] bg-[#ffb02e] text-black">SELL · {Math.floor(priceOf(sel) * SELL_RATE).toLocaleString()} SP</button>
               )}
             </>
           ) : <div className="text-white/50 text-[2vh] p-2">Vyber hráče.</div>}

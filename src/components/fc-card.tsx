@@ -306,7 +306,7 @@ export default function FcCard({ card, template, templates, variant = 'mini', le
   const nameSize = name.length > 14 ? 13 : name.length > 10 ? 15.5 : 18.5;
   const clubLogo = (card.clubId && clubs[card.clubId]?.logo) || (card.club && /^(data:|https?:|\/)/.test(card.club) ? card.club : '');
   const ready = typeof level === 'number' && level >= 30;
-  const ovrShown = (Number(card.overall) || 0) + Math.max(0, Math.min(MAX_RANK, rank || 0)); // každý rank up = +1 OVR
+  const ovrShown = (Number(card.overall) || 0) + ((card as any).rankApplied ? 0 : Math.max(0, Math.min(MAX_RANK, rank || 0))); // každý rank up = +1 OVR
   const rankColor = RANK_COLORS[Math.max(0, Math.min(6, rank))];
   const nameY = showStats ? 172 : 190, rowY = showStats ? 0 : 201, badgeY = 241;
   const lay = (k: LayoutKey, ax: number, ay: number) => {

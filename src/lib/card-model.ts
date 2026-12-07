@@ -87,6 +87,8 @@ export const MAX_TRAINING_LEVEL = 30;
 export const MAX_RANK = 5;
 /** Cena rank upu v rank-up bodech (rank 0→1 = 2 body … 4→5 = 6 bodů). */
 export const RANK_POINT_COSTS = [2, 3, 4, 5, 6];
+/** Rank Up z duplikátů: kolik EXTRA kopií téže karty je potřeba pro další rank (1., 2., 3. …) */
+export const RANK_DUPE_COSTS = [1, 2, 3, 4, 5];
 
 const FWD_POS = new Set(['LW', 'ST', 'RW', 'LF', 'RF', 'LAM', 'RAM', 'CF']);
 const DEF_POS = new Set(['LB', 'CB', 'RB', 'LWB', 'RWB']);
@@ -188,7 +190,7 @@ export function getCardStats(card: LegacyLike & CardExtras): CardStats {
   return card.stats ? { ...card.stats } : statsFromLegacy(card);
 }
 
-export const RANK_BONUS = 4;
+export const RANK_BONUS = 2; // vizuální bonus ke statům za rank (OVR se zvedá o přesně +1 za rank v resolveCard)
 
 /** Bonus z tréninku a rank upu v jednotkách statu (škála 1–50; fáze 3 ho doladí). */
 export function applyProgress(stats: CardStats, p?: CardProgress): CardStats {

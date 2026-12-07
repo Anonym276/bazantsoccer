@@ -61,6 +61,9 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
   const [detailId, setDetailId] = useState<string | null>(null);
   const [trainingId, setTrainingId] = useState<string | null>(null);
   const cardTrainings = playerData.cardTrainings || {};
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => { const i = setInterval(() => setNowTick(Date.now()), 1000); return () => clearInterval(i); }, []);
+  const fmtLeft = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60; return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}:${String(sec).padStart(2, "0")}`; };
   const pressRef = useRef<{ x: number; y: number; started: boolean; from: From; cardId: string } | null>(null);
 
   const fmt = FORMATIONS[formation] || FORMATIONS["4-3-3"];
@@ -132,6 +135,8 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
   };
   const powerOf = (id: string) => (playerData.cardPower?.[id] ?? (playerData.power || 0));
   const inLineup = (id: string) => squad.includes(id) || bench.includes(id);
+  const hasDup = (sq: Squad, bn: (string | null)[]) => { const all = [...sq, ...bn].filter(Boolean) as string[]; return new Set(all).size !== all.length; };
+  const dupBlock = () => { hapticLight(); flash("Stejný hráč nemůže být v týmu dvakrát"); };
   const startTraining = (id: string, ids: string[]) => {
     const sum = trainingSummary(ids);
     if (!ids.length || ids.length > 5 || powerOf(id) < sum.power || cardTrainings[id]) return;
@@ -179,6 +184,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
     persistUser({ rankPoints: (playerData.rankPoints || 0) - cost, cardProgress: { ...(playerData.cardProgress || {}), [id]: { ...p, trainingLevel: 0, rank: p.rank + 1 } } });
     hapticLight(); uiSuccess(); flash("Rank up!");
   };
+  const copiesOf = (id: string) => (playerData.ownedCards || []).filter(x => x === id).length;
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 1800); };
 
   const persist = async (next: Squad, form = formation) => {
@@ -199,6 +205,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
     if (from.kind === "res") nb[bIdx] = from.id;
     else if (from.kind === "bench") { [nb[from.idx], nb[bIdx]] = [nb[bIdx], nb[from.idx]]; }
     else { const id = squad[from.idx]; const cur = nb[bIdx]; if (!cur) { flash("Vyber hráče z lavičky"); return; } const sq = squad.slice(); sq[from.idx] = cur; nb[bIdx] = id; persist(sq); }
+    if (hasDup(squad, nb)) { dupBlock(); return; }
     saveBench(nb); hapticLight(); uiSuccess(); flash("Substitutes updated");
   };
   const benchAt = (x: number, y: number): number | null => {
@@ -213,11 +220,12 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
     } else if (from.kind === "bench") {
       const old = next[toIdx];
       next[toIdx] = from.id;
-      saveBench(bench.map((b, i) => (i === from.idx ? old : b)));
+      const nb = bench.map((b, i) => (i === from.idx ? old : b));
+      if (hasDup(next, nb)) { dupBlock(); return; }
+      saveBench(nb);
     } else {
-      const old = next[toIdx];
       next[toIdx] = from.id;
-      void old;
+      if (hasDup(next, bench)) { dupBlock(); return; }
     }
     hapticLight();
     persist(next);
@@ -226,7 +234,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
   };
 
   const autoBuild = () => {
-    const pool = [...(playerData.ownedCards || [])].filter(id => cards[id] && !cardTrainings[id]);
+    const pool = Array.from(new Set(playerData.ownedCards || [])).filter(id => cards[id] && !cardTrainings[id] && !bench.includes(id));
     const order = positions.map((p, i) => ({ p, i })).sort((a, b) => (a.p === "GK" ? -1 : b.p === "GK" ? 1 : 0));
     const next: Squad = Array(11).fill(null);
     for (const { p, i } of order) {
@@ -310,11 +318,6 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
         ) : (
           <div className="w-full h-full rounded-[6px] bg-black/35 border border-white/40 border-dashed flex items-center justify-center text-white/70 text-[2.2vh] font-bold">{pos}</div>
         )}
-        {c && pos && (
-          <div className="absolute -bottom-[1.2vh] left-1/2 -translate-x-1/2 px-1 rounded bg-black/75 text-white text-[1.7vh] font-black leading-tight whitespace-nowrap">
-            {pos} <span className="text-[#00ff85]">{rate(c, pos)}</span>
-          </div>
-        )}
       </div>
     );
   };
@@ -341,7 +344,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
       </div>
 
       {/* Levý panel */}
-      <div className="absolute z-20 left-[max(0.75rem,env(safe-area-inset-left))] top-[11vh] w-[24vw] flex flex-col gap-[1.2vh]">
+      <div className="absolute z-20 left-[max(0.75rem,env(safe-area-inset-left))] top-[11vh] w-[24vw] flex flex-col gap-[1.2vh] rounded-[2vh] p-[1.2vh]" style={{ background: "linear-gradient(180deg,#0b1428ee,#060b18ee)", border: "0.3vh solid transparent", backgroundClip: "padding-box", boxShadow: "0 0 0 0.3vh #6a5cff99, 0 0 2.4vh #20e0d055" }}>
         {drag && hypo !== null ? (
           <div className="p-2 bg-black/65 border border-[#19d9d0]/50 rounded-md">
             <div className="text-white/70 text-[1.8vh] font-bold">TEAM OVR</div>
@@ -353,8 +356,8 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
             </div>
           </div>
         ) : (
-          <div className="p-2 border border-[#3ee6dc]/60" style={{ background: "linear-gradient(180deg,#0f3248,#08202f)", clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)" }}>
-            <select value={formation} onChange={e => { setFormation(e.target.value); persist(squad, e.target.value); }} className="w-full bg-black/60 text-white text-[2.2vh] border border-white/20 rounded px-1 py-[2px]">
+          <div className="p-[0.4vh]">
+            <select value={formation} onChange={e => { setFormation(e.target.value); persist(squad, e.target.value); }} className="w-full rounded-full border border-[#7a6bff] bg-[#0b1530] px-3 py-[0.8vh] text-white text-[2.2vh]">
               {Object.keys(FORMATIONS).map(f => <option key={f} value={f}>{f}</option>)}
             </select>
             <div className="mt-1 flex items-center justify-between">
@@ -373,7 +376,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
           { n: "RESERVES", i: "team-idea", f: () => setShowRes(s => !s) },
           { n: "TEAM EDITING", i: "whistle", f: onOpenSquad },
         ] as { n: string; i: FcIconName; f: () => void }[]).map(b => (
-          <button key={b.n} onClick={() => { hapticLight(); b.f(); }} className="relative h-[6.4vh] flex items-center gap-2 px-3 text-white fc-head text-[2.2vh] tracking-wide border border-[#3ee6dc]/70 hover:brightness-125 active:scale-[0.98]" style={{ background: "linear-gradient(180deg,#123a52 0%,#0a2234 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.18), 0 0 8px rgba(25,217,208,.25)", clipPath: "polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))" }}>
+          <button key={b.n} onClick={() => { hapticLight(); b.f(); }} className="relative h-[6.4vh] flex items-center gap-2 px-4 text-white fc-head text-[2.2vh] tracking-wide rounded-full border-[0.3vh] border-[#2ee6c8] hover:brightness-125 active:scale-[0.98]" style={{ background: "linear-gradient(180deg,#10243f,#0a1630)", boxShadow: "inset 0 0 1.4vh #2ee6c855" }}>
             <FcIcon name={b.i} className="w-[3.6vh] h-[3.6vh] text-[#3ee6dc]" />{b.n}
           </button>
         ))}
@@ -401,7 +404,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
             {selCard && cardFace(selCard.id, undefined, "9vh")}
             <div className="flex-1">
               <div className="fc-head text-[2.4vh] text-white leading-tight">{selCard?.name || "Prázdné místo"}</div>
-              <div className="text-white/60 text-[1.8vh] font-bold">{selPos}{selCard ? ` · ${rate(selCard, selPos)}` : ""}</div>
+              <div className="text-white/60 text-[1.8vh] font-bold">{selPos}</div>
               {selCard && <button onClick={() => { hapticLight(); setDetailId(selCard.id); }} className="mt-[0.6vh] h-[4.4vh] px-[1.6vh] rounded-full border-2 border-[#19d9d0] bg-[#0b1a4a] text-white fc-head text-[1.9vh]">DETAILS</button>}
             </div>
             <button onClick={() => setSelected(null)} className="text-white/70 text-xl px-2">×</button>
@@ -439,8 +442,8 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
       )}
 
       {/* Střídačka — šedá lišta dole (7 náhradníků, střídají se v zápase) */}
-      <div className="absolute z-20 left-[27vw] right-[3vw] bottom-[1vh] h-[13.5vh] bg-[#3a3f46]/80 border border-white/20 rounded-md flex items-center gap-2 px-2">
-        <div className="fc-head text-[2vh] text-white/70 shrink-0 w-[7vw]">SUBS</div>
+      <div className="absolute z-20 left-[27vw] right-[max(3vw,env(safe-area-inset-right))] bottom-[max(1vh,env(safe-area-inset-bottom))] h-[13.5vh] bg-gradient-to-b from-[#3d444d]/90 to-[#2a2f36]/90 border border-white/25 rounded-xl flex items-center gap-[0.8vw] px-2 backdrop-blur-sm">
+        <div className="fc-head text-[1.7vh] text-white/70 shrink-0 w-[8vw] leading-tight text-center">STŘÍDAČKA<div className="text-[#00ff85] text-[1.9vh]">{bench.filter(Boolean).length}/7</div></div>
         {bench.map((id, i) => (
           <div key={i} data-bench={i} onPointerDown={e => id && down(e, { kind: "bench", idx: i, id }, id)} className={cn("flex-1 h-[12vh] flex items-center justify-center touch-none rounded border", id ? "border-transparent cursor-grab" : "border-dashed border-white/25", drag && drag.from.kind !== "slot" && "border-[#00ff85]/50")}>
             {id ? cardFace(id, undefined, "9vh") : <span className="text-white/30 text-[2.4vh]">+</span>}
@@ -456,9 +459,20 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
         </div>
         <div className="flex-1 overflow-y-auto touch-pan-y p-2 grid grid-cols-3 gap-1.5 content-start">
           {reserves.map(id => (
-            <div key={id} onPointerDown={e => down(e, { kind: "res", id }, id)} className="touch-none cursor-grab">{cardFace(id, undefined, "100%")}</div>
+            inLineup(id)
+              ? <div key={id} onClick={() => flash("Kopie už je v týmu")} style={{ filter: "grayscale(1) brightness(0.55)" }}>{cardFace(id, undefined, "100%")}</div>
+              : <div key={id} onPointerDown={e => down(e, { kind: "res", id }, id)} className="touch-none cursor-grab">{cardFace(id, undefined, "100%")}</div>
           ))}
-          {!reserves.length && <div className="col-span-3 text-white/50 text-[2vh]">Žádné rezervy</div>}
+          {Object.entries(cardTrainings).filter(([id]) => cards[id]).map(([id, t]: any) => (
+            <div key={"tr" + id} className="relative pointer-events-none">
+              <div style={{ filter: "grayscale(1) brightness(0.55)" }}>{cardFace(id, undefined, "100%")}</div>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <div className="fc-head text-[1.5vh] text-white/80 leading-none">TRÉNINK</div>
+                <div className="fc-title text-[2.8vh] text-[#19e08a] leading-tight drop-shadow">{fmtLeft((t.endTime || 0) - nowTick)}</div>
+              </div>
+            </div>
+          ))}
+          {!reserves.length && !Object.keys(cardTrainings).length && <div className="col-span-3 text-white/50 text-[2vh]">Žádné rezervy</div>}
         </div>
       </div>
       {!showRes && selected === null && (
@@ -513,7 +527,7 @@ export default function MyTeam({ user, playerData, gameConfig, setPlayerData, on
       )}
 
       {detailId && cards[detailId] && (
-        <PlayerDetail card={cards[detailId]} progress={playerData.cardProgress?.[detailId]} rankPoints={playerData.rankPoints || 0} trainingActive={!!cardTrainings[detailId]} onTrain={() => setTrainingId(detailId)} onRankUp={() => rankUp(detailId)} onClose={() => setDetailId(null)} />
+        <PlayerDetail card={cards[detailId]} progress={playerData.cardProgress?.[detailId]} rankPoints={playerData.rankPoints || 0} trainingActive={!!cardTrainings[detailId]} onTrain={() => setTrainingId(detailId)} onRankUp={() => rankUp(detailId)} improved={improved[detailId]} onClose={() => setDetailId(null)} />
       )}
       {trainingId && cards[trainingId] && (
         <PlayerTraining card={cards[trainingId]} progress={playerData.cardProgress?.[trainingId]} power={powerOf(trainingId)} active={cardTrainings[trainingId]} inLineup={inLineup(trainingId)} onStart={ids => startTraining(trainingId, ids)} onClose={() => setTrainingId(null)} />

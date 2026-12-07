@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import type { LiveEvent, Card } from '@/lib/definitions';
 import { FcIcon } from '@/components/fc-ui';
+import { SpIcon } from '@/components/sp-icon';
 import { hapticLight, hapticMedium } from '@/lib/haptics';
 import { uiBack, uiOpen, uiSuccess, uiError, uiPick } from '@/lib/ui-sounds';
 import RewardReveal from '@/components/reward-reveal';
@@ -15,11 +16,11 @@ import { cn } from '@/lib/utils';
  * Pity: každé 10. losování bez karty = zaručená karta. Sběr 5 různých Rising Star karet dá bonus.
  */
 type Props = {
-  event: LiveEvent; coins?: number; cards: Card[]; ownedCards: string[];
-  onGrant: (coins: number, cardIds: string[]) => void;
+  event: LiveEvent; coins?: number; signingPoints?: number; cards: Card[]; ownedCards: string[];
+  onGrant: (coins: number, cardIds: string[], extra?: { power?: number; rankPoints?: number; signingPoints?: number }) => void;
   onClose: () => void; onGo: (screen: string) => void;
 };
-type Prize = { kind: 'coin' | 'card' | 'token' | 'jackpot'; coins?: number; card?: Card; label: string };
+type Prize = { kind: 'coin' | 'card' | 'rank' | 'sp' | 'power' | 'jackpot'; coins?: number; rank?: number; sp?: number; power?: number; card?: Card; label: string };
 
 const FONT = { fontFamily: "'Poppins','Inter',system-ui,sans-serif" } as const;
 const day = () => new Date().toISOString().slice(0, 10);
@@ -33,7 +34,7 @@ const Head = ({ children, right }: { children: React.ReactNode; right?: React.Re
 );
 const Star = ({ s = '3vh', on = true }: { s?: string; on?: boolean }) => <span style={{ fontSize: s, color: on ? GOLD : 'rgba(255,255,255,.2)', textShadow: on ? '0 0 1vh rgba(255,211,77,.7)' : 'none' }}>★</span>;
 
-export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, onGrant, onClose, onGo }: Props) {
+export default function RisingStarsHub({ event, coins = 0, signingPoints = 0, cards, ownedCards, onGrant, onClose, onGo }: Props) {
   const key = `fc_rs_${event.id}`;
   const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState<'main' | 'scout'>('main');
@@ -51,21 +52,28 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
   const upd = (patch: Partial<typeof st>) => setSt(s => { const n = { ...s, ...patch }; try { localStorage.setItem(key, JSON.stringify(n)); } catch {} return n; });
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 1800); };
 
-  // Pool "Rising Stars": karty s nižším OVR (spodních 60 %), jackpot = nejlepší z horních 15 %
+  // Pool: pouze karty z edice rising_star (zatím žádné nejsou — pak se karetní odměny nahradí Signing Points)
   const { pool, top } = useMemo(() => {
-    const sorted = [...cards].filter(c => !c.isGoalkeeper || true).sort((a, b) => a.overall - b.overall);
-    const n = sorted.length;
-    return { pool: sorted.slice(0, Math.max(1, Math.ceil(n * 0.6))), top: sorted.slice(Math.floor(n * 0.85)) };
+    const rs = [...cards].filter(c => (c.edition || '') === 'rising_star' || (c as any).templateId === 'rising_star').sort((a, b) => a.overall - b.overall);
+    const n = rs.length;
+    return { pool: rs, top: rs.slice(Math.floor(n * 0.8)) };
   }, [cards]);
   const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
   const unowned = (a: Card[]) => { const f = a.filter(c => !ownedCards.includes(c.id)); return f.length ? f : a; };
 
   const roll = (forceCard: boolean): Prize => {
-    const r = Math.random();
-    if (!forceCard && r < 0.5) return { kind: 'coin', coins: pick([400, 650, 1000]), label: '' };
-    if (!forceCard && r < 0.78) return { kind: 'coin', coins: pick([2000, 3200]), label: '' };
-    if (!forceCard && r < 0.9) return { kind: 'token', label: 'Rising Star Token' };
-    if (top.length && Math.random() < (forceCard ? 0.08 : 0.2)) { const c = pick(unowned(top)); return { kind: 'jackpot', card: c, label: c.name }; }
+    const hasPool = pool.length > 0;
+    if (forceCard && hasPool) { const c = pick(unowned(pool)); return { kind: 'card', card: c, label: c.name }; }
+    const r = Math.random() * 100;
+    if (r < 12) { const v = pick([300, 500, 800]); return { kind: 'coin', coins: v, label: `${v} coinů` }; }
+    if (r < 18) { const v = pick([1500, 2500]); return { kind: 'coin', coins: v, label: `${v} coinů` }; }
+    if (r < 36) { const v = pick([1, 1, 2]); return { kind: 'rank', rank: v, label: `${v}× Rank Up bod` }; }
+    if (r < 40) { return { kind: 'rank', rank: 4, label: '4× Rank Up bod' }; }
+    if (r < 64) { const v = pick([100, 150, 250]); return { kind: 'sp', sp: v, label: `${v} Signing Points` }; }
+    if (r < 72) { const v = pick([500, 800]); return { kind: 'sp', sp: v, label: `${v} Signing Points` }; }
+    if (r < 82) { const v = pick([10, 15, 25]); return { kind: 'power', power: v, label: `Síla +${v}` }; }
+    if (!hasPool) { const v = pick([400, 600, 1000]); return { kind: 'sp', sp: v, label: `${v} Signing Points` }; }
+    if (r >= 98 && top.length) { const c = pick(unowned(top)); return { kind: 'jackpot', card: c, label: c.name }; }
     const c = pick(unowned(pool)); return { kind: 'card', card: c, label: c.name };
   };
 
@@ -73,7 +81,6 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
     const cost = n === 10 ? COST * 9 : COST;
     if (rolling) return;
     if (st.pts < cost) { uiError(); flash('Nedostatek Star Points'); return; }
-    if (!pool.length) { flash('Žádné karty v poolu'); return; }
     hapticMedium(); uiPick(); setRolling(true);
     let since = st.sinceCard; const got: Prize[] = []; const newStars = [...st.stars];
     for (let i = 0; i < n; i++) {
@@ -84,13 +91,13 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
       got.push(p);
     }
     setTimeout(() => {
-      setRolling(false); onGrant(got.reduce((a, p) => a + (p.coins || 0), 0), got.filter(p => p.card).map(p => p.card!.id));
+      setRolling(false); onGrant(got.reduce((a, p) => a + (p.coins || 0), 0), got.filter(p => p.card).map(p => p.card!.id), { rankPoints: got.reduce((a, p) => a + (p.rank || 0), 0), signingPoints: got.reduce((a, p) => a + (p.sp || 0), 0), power: got.reduce((a, p) => a + (p.power || 0), 0) });
       upd({ pts: st.pts - cost, draws: st.draws + n, sinceCard: since, stars: newStars });
       uiSuccess();
       if (n === 1) {
         const p = got[0];
         setReveal(p.card ? { kind: 'card', label: p.card.name, imageUrl: p.card.imageUrl, title: p.kind === 'jackpot' ? 'JACKPOT!' : 'Rising Star' }
-          : p.kind === 'token' ? { kind: 'token', label: 'Rising Star Token' } : { kind: 'coin', label: `Coins ×${p.coins}` });
+          : p.kind === 'coin' ? { kind: 'coin', label: `Coins ×${p.coins}` } : { kind: 'token', label: p.label });
       } else setResults(got);
     }, 1600);
   };
@@ -123,6 +130,7 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
         <div className="ml-[2.5vh] text-[5.2vh] font-extrabold text-white tracking-wide">{event.name}</div>
         <div className="ml-auto flex items-center gap-[2.6vh] text-white text-[2.5vh] font-semibold pr-[max(1vh,env(safe-area-inset-right))]">
           <span className="flex items-center gap-[0.8vh]"><FcIcon name="coins" className="w-[4.2vh] h-[4.2vh] text-[#ffd34d]" />{coins.toLocaleString()}</span>
+          <span className="flex items-center gap-[0.8vh]"><SpIcon className="w-[4.2vh] h-[4.2vh]" />{signingPoints.toLocaleString()}</span>
           <span className="flex items-center gap-[0.8vh]"><Star s="4.2vh" />{st.pts}</span>
         </div>
       </div>
@@ -177,8 +185,8 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
           <div className={PANEL + ' w-[66vh] snap-start'} style={PANEL_BG}>
             <Head>Prize Pool</Head>
             <div className="flex-1 flex flex-col gap-[1vh] p-[1.4vh] text-white text-[2.2vh]">
-              {[['Coins 400–1 000', '50 %', 'coins'], ['Coins 2 000–3 200', '28 %', 'coins'], ['Rising Star Token', '12 %', 'star-medal'], ['Rising Star karta', '8 %', 'team-idea'], ['JACKPOT karta (top OVR)', '2 %', 'crown']].map(([n, p, ic]) => (
-                <div key={n} className="flex-1 rounded-[0.8vh] bg-[#16305c] flex items-center gap-[1.6vh] px-[1.6vh]"><FcIcon name={ic as 'coins'} className="w-[5vh] h-[5vh] text-[#ffd34d]" /><span className="flex-1">{n}</span><b className="text-[#ffd34d]">{p}</b></div>
+              {[['Rank Up body (1–4)', '22 %', 'star-medal'], ['Signing Points (100–800)', '32 %', 'sp'], ['Síla karet +10–25', '10 %', 'coins'], ['Coiny (300–2 500)', '18 %', 'coins'], ['Rising Star karta', '16 %', 'team-idea'], ['JACKPOT karta (top OVR)', '2 %', 'crown']].map(([n, p, ic]) => (
+                <div key={n} className="flex-1 rounded-[0.8vh] bg-[#16305c] flex items-center gap-[1.6vh] px-[1.6vh]">{ic === 'sp' ? <SpIcon className="w-[5vh] h-[5vh]" /> : <FcIcon name={ic as 'coins'} className="w-[5vh] h-[5vh] text-[#ffd34d]" />}<span className="flex-1">{n}</span><b className="text-[#ffd34d]">{p}</b></div>
               ))}
               <div className="text-white/60 text-[1.8vh] text-center">Každé {PITY}. losování bez karty = zaručená karta.</div>
             </div>
@@ -207,7 +215,7 @@ export default function RisingStarsHub({ event, coins = 0, cards, ownedCards, on
             <div className="grid grid-cols-5 gap-[1.2vh] w-[80%]">
               {results.map((p, i) => (
                 <motion.div key={i} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: i * 0.08 }} className={cn('h-[15vh] rounded-[0.8vh] border overflow-hidden flex flex-col items-center justify-center text-center text-white text-[1.9vh] px-1', p.kind === 'jackpot' ? 'border-[#ffd34d] bg-[#3a2a00]' : 'border-white/20 bg-[#16305c]')}>
-                  {p.card ? <><img src={p.card.imageUrl} alt="" className="h-[10vh] object-cover" /><span className="truncate w-full">{p.card.name}</span></> : p.kind === 'token' ? <><Star s="6vh" /><span>Token</span></> : <><FcIcon name="coins" className="w-[6vh] h-[6vh] text-[#ffd34d]" /><span>{p.coins}</span></>}
+                  {p.card ? <><img src={p.card.imageUrl} alt="" className="h-[10vh] object-cover" /><span className="truncate w-full">{p.card.name}</span></> : p.kind === 'sp' ? <><SpIcon className="w-[6vh] h-[6vh]" /><span>{p.sp} SP</span></> : p.kind === 'rank' ? <><Star s="6vh" /><span>Rank ×{p.rank}</span></> : p.kind === 'power' ? <><span className="text-[5vh]">⚡</span><span>+{p.power}</span></> : <><FcIcon name="coins" className="w-[6vh] h-[6vh] text-[#ffd34d]" /><span>{p.coins}</span></>}
                 </motion.div>
               ))}
             </div>

@@ -360,6 +360,8 @@ export default function ShopScreen({
             newPlayerData.coins = newPlayerData.coins + codeData.reward.amount;
         } else if (codeData.reward.type === 'power' && codeData.reward.amount) {
             (newPlayerData as any).power = ((newPlayerData as any).power || 0) + codeData.reward.amount;
+        } else if (codeData.reward.type === 'signingPoints' && codeData.reward.amount) {
+            (newPlayerData as any).signingPoints = ((newPlayerData as any).signingPoints || 0) + codeData.reward.amount;
         } else if (codeData.reward.type === 'rankPoints' && codeData.reward.amount) {
             (newPlayerData as any).rankPoints = ((newPlayerData as any).rankPoints || 0) + codeData.reward.amount;
         }
@@ -372,6 +374,7 @@ export default function ShopScreen({
             ownedCards: newPlayerData.ownedCards,
             power: (newPlayerData as any).power || 0,
             rankPoints: (newPlayerData as any).rankPoints || 0,
+            signingPoints: (newPlayerData as any).signingPoints || 0,
         }, { merge: true });
 
         await setDoc(configDocRef, {

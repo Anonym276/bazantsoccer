@@ -156,6 +156,9 @@ export default function QuestsScreen({ playerData, gameConfig, setPlayerData, se
             } else if (quest.reward.type === 'power' && quest.reward.amount) {
                 (updates as any).power = ((playerData as any).power || 0) + quest.reward.amount;
                 toast({ title: t('quests.rewardClaimedTitle'), description: `Síla ×${quest.reward.amount}` });
+            } else if (quest.reward.type === 'signingPoints' && quest.reward.amount) {
+                (updates as any).signingPoints = ((playerData as any).signingPoints || 0) + quest.reward.amount;
+                toast({ title: t('quests.rewardClaimedTitle'), description: `Signing Points ×${quest.reward.amount}` });
             } else if (quest.reward.type === 'rankPoints' && quest.reward.amount) {
                 (updates as any).rankPoints = ((playerData as any).rankPoints || 0) + quest.reward.amount;
                 toast({ title: t('quests.rewardClaimedTitle'), description: `Rank-up body ×${quest.reward.amount}` });

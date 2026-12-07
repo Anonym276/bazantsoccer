@@ -558,13 +558,18 @@ function ClubsTab({ firestore, setIsLoading }: { firestore: Firestore | null; se
     const name = draft.name.trim(); if (!name || !draft.logo) { toast({ variant: 'destructive', title: 'Chyba', description: 'Vyplň název a nahraj logo.' }); return; }
     const id = draft.id || name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `klub_${Date.now()}`;
     setIsLoading(true);
-    try { const logo = draft.logo && draft.logo.startsWith('data:') && draft.logo.length > 40000 ? await shrinkLogo(draft.logo) : draft.logo; await setDoc(doc(firestore, 'game', 'config'), { clubs: { [id]: { id, name, logo, colors: draft.colors || ['#0a7a3a', '#ffd23d'] } } }, { merge: true }); toast({ title: 'Klub uložen', description: name }); setDraft(null); }
+    try {
+      const logo = draft.logo.startsWith('data:') && draft.logo.length > 40000 ? await shrinkLogo(draft.logo) : draft.logo;
+      // každý klub = vlastní dokument v kolekci `clubs` (game/config má limit 1 MB na všechno)
+      await setDoc(doc(firestore, 'clubs', id), { id, name, logo, colors: draft.colors || ['#0a7a3a', '#ffd23d'] });
+      toast({ title: 'Klub uložen', description: name }); setDraft(null);
+    }
     catch (e: any) { console.error(e); toast({ variant: 'destructive', title: 'Chyba', description: `Uložení se nepovedlo: ${e?.code || e?.message || 'neznámá chyba'}` }); }
     finally { setIsLoading(false); }
   };
   const remove = async (c: Club) => {
     if (!firestore) return; setIsLoading(true);
-    try { await updateDoc(doc(firestore, 'game', 'config'), { [`clubs.${c.id}`]: deleteField() }); toast({ title: 'Klub smazán', description: c.name }); setDraft(null); }
+    try { await deleteDoc(doc(firestore, 'clubs', c.id)); try { await updateDoc(doc(firestore, 'game', 'config'), { [`clubs.${c.id}`]: deleteField() }); } catch { /* nebyl ve starém configu */ } toast({ title: 'Klub smazán', description: c.name }); setDraft(null); }
     catch { toast({ variant: 'destructive', title: 'Chyba', description: 'Smazání se nepovedlo.' }); }
     finally { setIsLoading(false); }
   };

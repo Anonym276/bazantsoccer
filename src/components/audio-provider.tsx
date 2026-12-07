@@ -124,6 +124,13 @@ export const AudioProvider = ({ children }: { children: React.ReactNode }) => {
 
   const mutedRef = useRef(false);
   mutedRef.current = isMuted;
+  // během otevírání balíčků se hudba na pozadí úplně ztlumí (event 'bz-duck' z pack-opening)
+  const duckRef = useRef(false);
+  useEffect(() => {
+    const h = (e: any) => { duckRef.current = !!e?.detail; const m = currentMusicRef.current; if (m) m.muted = duckRef.current || mutedRef.current; };
+    window.addEventListener('bz-duck', h);
+    return () => window.removeEventListener('bz-duck', h);
+  }, []);
   const orderRef = useRef<{ group: MusicGroup | null; list: string[]; i: number }>({ group: null, list: [], i: 0 });
   const fadeTimers = useRef<any[]>([]);
   const startToken = useRef(0);
@@ -160,7 +167,7 @@ export const AudioProvider = ({ children }: { children: React.ReactNode }) => {
       if (st.list.length > 1) { let g = 0; while (path === lastPath && g++ < 20) path = st.list[Math.floor(Math.random() * st.list.length)]; }
       lastPath = path;
       const audio = new Audio(path);
-      audio.volume = 0; audio.muted = mutedRef.current;
+      audio.volume = 0; audio.muted = mutedRef.current || duckRef.current;
       currentMusicRef.current = audio;
       const startAt = TRACK_START[path];
       if (startAt) {

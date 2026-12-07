@@ -131,7 +131,7 @@ export function PlayersScreen({ playerData, gameConfig, user, setPlayerData, onC
         </div>
       </div>
       {detailId && cards[detailId] && (
-        <PlayerDetail card={cards[detailId]} progress={playerData.cardProgress?.[detailId]} rankPoints={playerData.rankPoints || 0} trainingActive={!!trainings[detailId]} onTrain={() => { setDetailId(null); onMyTeam(); }} onRankUp={() => rankUp(detailId)} onClose={() => setDetailId(null)} />
+        <PlayerDetail card={cards[detailId]} progress={playerData.cardProgress?.[detailId]} rankPoints={playerData.rankPoints || 0} trainingActive={!!trainings[detailId]} improved={playerData.improvedPlayers?.[detailId]} onTrain={() => { setDetailId(null); onMyTeam(); }} onRankUp={() => rankUp(detailId)} onClose={() => setDetailId(null)} />
       )}
     </div>
   );

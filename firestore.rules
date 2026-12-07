@@ -39,6 +39,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /clubs/{clubId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /cardTemplates/{templateId} {
       allow read: if true;
       allow write: if isAdmin();

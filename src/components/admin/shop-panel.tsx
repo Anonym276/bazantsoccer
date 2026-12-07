@@ -118,7 +118,11 @@ export default function ShopPanel({ localConfig, onSave }: { localConfig: GameCo
     let img = f.imageUrl;
     if (file) {
       try { const r = ref(storage, `shop/${Date.now()}_${file.name}`); img = await getDownloadURL((await uploadBytes(r, file)).ref); }
-      catch { toast({ variant: 'destructive', title: 'Chyba', description: 'Obrázek se nepodařilo nahrát.' }); return; }
+      catch {
+        // Storage bucket není nastavený → obrázek (už zmenšený na 600×800 webp) uložíme přímo jako data URL
+        try { img = await new Promise<string>((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(file); }); }
+        catch { toast({ variant: 'destructive', title: 'Chyba', description: 'Obrázek se nepodařilo nahrát.' }); return; }
+      }
     }
     const base: any = { id: f.id || `offer_${Date.now()}`, price: Math.max(0, Math.round(f.price)), category: f.category, imageUrl: img || null,
       title: f.title || undefined, description: f.description || undefined, purchaseLimit: f.limit > 0 ? f.limit : undefined, limitPeriod: f.limit > 0 ? f.limitPeriod : undefined };
